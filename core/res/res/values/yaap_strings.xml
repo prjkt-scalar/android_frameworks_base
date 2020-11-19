@@ -6,4 +6,12 @@
 <resources>
     <!-- Keybox configuration for device certification -->
     <string-array name="config_certifiedKeybox" translatable="false" />
+
+    <!-- Certified props for PixelPropsUtils -->
+    <string name="cert_device" translatable="false"></string>
+    <string name="cert_fp" translatable="false"></string>
+    <string name="cert_model" translatable="false"></string>
+    <string name="cert_spl" translatable="false"></string>
+    <string name="cert_sdk" translatable="false"></string>
+    <string name="cert_manufacturer" translatable="false"></string>
 </resources>
