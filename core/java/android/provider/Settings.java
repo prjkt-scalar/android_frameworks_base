@@ -6891,6 +6891,12 @@ public final class Settings {
         public static final String POWER_LONG_PRESS_SQUEEZE = "power_long_press_squeeze";
 
         /**
+         * Defines the screen-off animation to display
+         */
+        @Hide
+        public static final String SCREEN_OFF_ANIMATION = "screen_off_animation";
+
+        /**
          * Whether the dot lock screen clock moves while music is playing
          */
         @Hide
