@@ -144,6 +144,7 @@ import android.util.Xml;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.gmscompat.sysservice.GmcPackageManager;
 import com.android.internal.os.ApplicationSharedMemory;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.pm.RoSystemFeatures;
@@ -296,6 +297,7 @@ public class ApplicationPackageManager extends PackageManager {
         if (pi == null) {
             throw new NameNotFoundException(packageName);
         }
+        GmcPackageManager.maybeAdjustPackageInfo(pi);
         return pi;
     }
 
@@ -582,6 +584,9 @@ public class ApplicationPackageManager extends PackageManager {
         if (ai == null) {
             throw new NameNotFoundException(packageName);
         }
+
+        GmcPackageManager.maybeAdjustApplicationInfo(ai);
+
         return maybeAdjustApplicationInfo(ai);
     }
 
@@ -1896,12 +1901,17 @@ public class ApplicationPackageManager extends PackageManager {
     @Override
     public ProviderInfo resolveContentProviderAsUser(String name, ComponentInfoFlags flags,
             int userId) {
+        ProviderInfo res;
         try {
-            return mPM.resolveContentProvider(name,
+            res = mPM.resolveContentProvider(name,
                     updateFlagsForComponent(flags.getValue(), userId, null), userId);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
+        if (res != null && res.applicationInfo != null && "com.google.android.gms.chimera".equals(name)) {
+            GmcPackageManager.maybeAdjustApplicationInfo(res.applicationInfo);
+        }
+        return res;
     }
 
     @Hide
@@ -2388,8 +2398,8 @@ public class ApplicationPackageManager extends PackageManager {
 
     @UnsupportedAppUsage
     @RavenwoodKeep
-    protected ApplicationPackageManager(ContextImpl context, IPackageManager pm) {
-        mContext = context;
+    protected ApplicationPackageManager(Context context, IPackageManager pm) {
+        mContext = (ContextImpl) context;
         mPM = pm;
         mUseSystemFeaturesCache = isSystemFeaturesCacheAvailable();
     }
