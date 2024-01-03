@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
+import android.content.Context;
 import android.content.pm.Signature;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
@@ -272,5 +273,9 @@ public final class PackageUtils {
             return null;
         }
         return HexEncoding.encodeToString(bytes, /* uppercase= */ true);
+    }
+
+    public static String getFirstPartyAppSourcePackageName(Context ctx) {
+        return ctx.getString(com.android.internal.R.string.config_first_party_app_source_package_name);
     }
 }
