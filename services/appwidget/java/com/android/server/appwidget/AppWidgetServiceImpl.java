@@ -4700,7 +4700,7 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
         return new AtomicFile(new File(Environment.getUserSystemDirectory(userId), STATE_FILENAME));
     }
 
-    void onUserStopped(int userId) {
+    void onUserStopping(int userId) {
         if (DEBUG) {
             Slog.i(TAG, "onUserStopped() " + userId);
         }
@@ -4720,6 +4720,10 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
                 // as we do not want to make host callbacks and provider broadcasts
                 // as the host and the provider will be killed.
                 if (hostInUser && (!hasProvider || providerInUser)) {
+                    // The user's app widget host (i.e. the launcher) is usually still running at
+                    // this point. Don't notify it that the widget is removed to avoid affecting
+                    // homescreen configuration
+                    widget.host.setCallbacks(null);
                     removeWidgetLocked(widget, false);
                     widget.host.widgets.remove(widget);
                     widget.host = null;
