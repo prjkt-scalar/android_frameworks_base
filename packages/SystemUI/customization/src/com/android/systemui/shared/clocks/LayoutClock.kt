@@ -19,6 +19,7 @@ package com.android.systemui.shared.clocks
 import androidx.annotation.DrawableRes
 import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
+import com.android.systemui.customization.R
 
 /** A clock whose faces are made from layouts. */
 data class LayoutClock(
@@ -30,4 +31,14 @@ data class LayoutClock(
     @LayoutRes val largeLayout: Int,
 )
 
-val LAYOUT_CLOCKS = listOf<LayoutClock>()
+val LAYOUT_CLOCKS =
+    listOf(
+        LayoutClock(
+            id = "STACK",
+            name = R.string.clock_encode_name,
+            description = R.string.clock_encode_description,
+            thumbnail = R.drawable.clock_encode_thumbnail,
+            smallLayout = R.layout.keyguard_clock_encode_small,
+            largeLayout = R.layout.keyguard_clock_encode,
+        ),
+    )

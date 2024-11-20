@@ -27,4 +27,9 @@
     <string name="clock_dot_name">Scalar</string>
     <!-- Description of the Scalar dot matrix lock screen clock -->
     <string name="clock_dot_description">Dot matrix clock</string>
+
+    <!-- Name of the Stack lock screen clock -->
+    <string name="clock_encode_name">Stack</string>
+    <!-- Description of the Stack lock screen clock -->
+    <string name="clock_encode_description">Bold hours over light minutes</string>
 </resources>
