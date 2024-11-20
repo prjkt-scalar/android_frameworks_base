@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="296dp"
+    android:layout_height="wrap_content">
+
+    <!-- Custom Word Clock -->
+    <com.android.systemui.shared.clocks.view.WordClockView
+        android:id="@+id/word_clock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:lineSpacingMultiplier="0.73"
+        android:textSize="60dp"
+        android:fontFamily="@font/host_grotesk_light"
+        android:textAlignment="viewStart"
+        android:textColor="@android:color/white" />
+</FrameLayout>

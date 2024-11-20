@@ -94,6 +94,7 @@ class LayoutClockView(
         baseSizes.keys.forEach { view ->
             when (view) {
                 is TextClock -> view.refreshTime()
+                is WordClockView -> view.refreshTime()
             }
         }
     }

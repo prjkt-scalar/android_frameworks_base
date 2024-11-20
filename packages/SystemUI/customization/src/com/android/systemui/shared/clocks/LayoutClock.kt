@@ -41,4 +41,12 @@ val LAYOUT_CLOCKS =
             smallLayout = R.layout.keyguard_clock_encode_small,
             largeLayout = R.layout.keyguard_clock_encode,
         ),
+        LayoutClock(
+            id = "WORD",
+            name = R.string.clock_word_name,
+            description = R.string.clock_word_description,
+            thumbnail = R.drawable.clock_word_thumbnail,
+            smallLayout = R.layout.keyguard_clock_word_small,
+            largeLayout = R.layout.keyguard_clock_word,
+        ),
     )
