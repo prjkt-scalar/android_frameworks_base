@@ -34,6 +34,7 @@ import com.android.systemui.qs.panels.shared.model.BrightnessSliderVisibility
 import com.android.systemui.qs.panels.shared.model.SizedTileImpl
 import com.android.systemui.qs.panels.shared.model.splitInRowsSequence
 import com.android.systemui.qs.pipeline.domain.interactor.CurrentTilesInteractor
+import com.android.systemui.qs.pipeline.domain.model.TileModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.shade.ShadeDisplayAware
 import dagger.assisted.AssistedFactory
@@ -85,9 +86,17 @@ constructor(
 
     private val currentTiles by tilesInteractor.currentTiles.hydratedStateOf()
 
+    private var cachedCurrentTiles: List<TileModel> = emptyList()
+    private var cachedTileVMs: Map<TileSpec, TileViewModel> = emptyMap()
+
     val tileViewModels by derivedStateOf {
-        currentTiles
-            .map { SizedTileImpl(TileViewModel(it.tile, it.spec, it.expandable), it.spec.width()) }
+        val tiles = currentTiles
+        if (tiles !== cachedCurrentTiles) {
+            cachedCurrentTiles = tiles
+            cachedTileVMs = tiles.associate { it.spec to TileViewModel(it.tile, it.spec, it.expandable) }
+        }
+        tiles
+            .map { SizedTileImpl(cachedTileVMs[it.spec]!!, it.spec.width()) }
             .let { splitInRowsSequence(it, columns).take(rows).toList().flatten() }
     }
 
