@@ -16,6 +16,7 @@
 
 package com.android.systemui.biometrics.ui.view
 
+import android.app.admin.DevicePolicyManager.MAX_PASSWORD_LENGTH
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
@@ -80,7 +81,7 @@ fun CredentialPinView(
     val accessibilityManager = remember(context) { AccessibilityManager.getInstance(context) }
 
     val addDigit = { digit: String, playHaptic: Boolean ->
-        if (pinText.length < 16) {
+        if (pinText.length < MAX_PASSWORD_LENGTH) {
             view.notifyPinTextChanged(
                 accessibilityManager = accessibilityManager,
                 previousLength = pinText.length,
