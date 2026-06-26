@@ -392,6 +392,7 @@ import android.window.DesktopExperienceFlags;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.app.HiddenNotificationInfo;
 import com.android.internal.compat.IPlatformCompat;
 import com.android.internal.logging.InstanceId;
 import com.android.internal.logging.InstanceIdSequence;
@@ -452,6 +453,7 @@ import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.utils.Slogf;
 import com.android.server.utils.quota.MultiRateLimiter;
 import com.android.server.wm.ActivityTaskManagerInternal;
+import com.android.server.wm.AxSandboxService;
 import com.android.server.wm.BackgroundActivityStartCallback;
 import com.android.server.wm.WindowManagerInternal;
 
@@ -9770,6 +9772,11 @@ public class NotificationManagerService extends SystemService {
                     SmallHash.hash(Objects.hashCode(tag) ^ id));
         }
 
+        final AxSandboxService sandbox = AxSandboxService.get();
+        if (sandbox != null && sandbox.isPackageHidden(pkg, userId)) {
+            sandbox.onHiddenNotificationRemoved(pkg + "|" + (tag != null ? tag : "") + "|" + id);
+        }
+
         cancelNotification(uid, callingPid, pkg, tag, id, 0,
                 FlagChecker.mustNotHave(mustNotHaveFlags),
                 false, userId, REASON_APP_CANCEL, null);
@@ -9891,6 +9898,17 @@ public class NotificationManagerService extends SystemService {
         notification.overrideAllowlistToken(ALLOWLIST_TOKEN);
 
         checkRestrictedCategories(notification);
+
+        final AxSandboxService sandbox = AxSandboxService.get();
+        if (sandbox != null && sandbox.isPackageHidden(pkg, userId)) {
+            sandbox.onHiddenNotificationPosted(new HiddenNotificationInfo(
+                    pkg + "|" + (tag != null ? tag : "") + "|" + id, pkg,
+                    notification.getSmallIcon(),
+                    notification.extras.getCharSequence(Notification.EXTRA_TITLE),
+                    notification.extras.getCharSequence(Notification.EXTRA_TEXT),
+                    notification.contentIntent, System.currentTimeMillis(), userId));
+            return true;
+        }
 
         // Notifications passed to setForegroundService() have FLAG_FOREGROUND_SERVICE,
         // but it's also possible that the app has called notify() with an update to an

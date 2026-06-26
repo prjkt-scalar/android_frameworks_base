@@ -133,6 +133,7 @@ import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.ArchiveState;
 import com.android.server.pm.pkg.PackageStateInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
+import com.android.server.wm.AxSandboxService;
 
 import java.io.DataInputStream;
 import java.io.FileDescriptor;
@@ -1047,11 +1048,18 @@ public class LauncherAppsService extends SystemService {
                     callingUid, user.getIdentifier());
             final int numResolveInfos = apps.size();
             List<LauncherActivityInfoInternal> results = new ArrayList<>();
+            final AxSandboxService sandbox = UserHandle.getAppId(callingUid) == Process.SYSTEM_UID
+                    ? null : AxSandboxService.get();
             for (int i = 0; i < numResolveInfos; i++) {
                 final ResolveInfo ri = apps.get(i);
                 final String packageName = ri.activityInfo.packageName;
                 if (packageName == null) {
                     // should not happen
+                    continue;
+                }
+                if (sandbox != null && (sandbox.isPackageHidden(packageName, user.getIdentifier())
+                        || sandbox.isPackageHiddenFromLauncher(packageName,
+                                user.getIdentifier()))) {
                     continue;
                 }
                 final IncrementalStatesInfo incrementalStatesInfo =

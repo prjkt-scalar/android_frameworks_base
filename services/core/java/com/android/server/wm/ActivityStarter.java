@@ -937,6 +937,9 @@ class ActivityStarter {
 
                 final long origId = Binder.clearCallingIdentity();
                 try {
+                    if (isHiddenBySandbox()) {
+                        return ActivityManager.START_CLASS_NOT_FOUND;
+                    }
                     res = resolveToHeavyWeightSwitcherIfNeeded();
                     if (res != START_SUCCESS) {
                         return res;
@@ -1028,6 +1031,19 @@ class ActivityStarter {
         mRequest.logMessage.append(" result code=").append(res);
         Slog.i(TAG, mRequest.logMessage.toString());
         mRequest.logMessage.setLength(0);
+    }
+
+    private boolean isHiddenBySandbox() {
+        final AxSandboxService sandbox = AxSandboxService.get();
+        if (sandbox == null || mRequest.intent == null || mRequest.intent.getComponent() == null) {
+            return false;
+        }
+        final String target = mRequest.intent.getComponent().getPackageName();
+        return sandbox.isPackageHidden(target, mRequest.userId)
+                && UserHandle.getAppId(mRequest.callingUid)
+                        >= android.os.Process.FIRST_APPLICATION_UID
+                && !target.equals(mRequest.callingPackage)
+                && !AxSandboxService.isExempt(mRequest.callingPackage);
     }
 
     /**

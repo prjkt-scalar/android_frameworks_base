@@ -187,6 +187,7 @@ import com.android.server.inputmethod.InputMethodSubtypeSwitchingController.ImeS
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.statusbar.StatusBarManagerInternal;
 import com.android.server.utils.PriorityDump;
+import com.android.server.wm.AxSandboxService;
 import com.android.server.wm.WindowManagerInternal;
 
 import lineageos.hardware.LineageHardwareManager;
@@ -1693,7 +1694,13 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         synchronized (ImfLock.class) {
             selectedImeId = bindingController.getSelectedImeId();
         }
-        return InputMethodSettingsRepository.get(userId).getMethodMap().get(selectedImeId);
+        final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
+        if (isCallerSandboxed(Binder.getCallingUid())) {
+            for (InputMethodInfo imi : settings.getMethodList()) {
+                if (imi.isSystem()) return imi;
+            }
+        }
+        return settings.getMethodMap().get(selectedImeId);
     }
 
     @BinderThread
@@ -6045,6 +6052,17 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         return true;
     }
 
+    private boolean isCallerSandboxed(int callingUid) {
+        final AxSandboxService sandbox = AxSandboxService.get();
+        if (sandbox == null || !sandbox.hasSandboxedPackages()
+                || !UserHandle.isApp(callingUid)) {
+            return false;
+        }
+        final String[] packages = mContext.getPackageManager().getPackagesForUid(callingUid);
+        return packages != null && packages.length > 0
+                && sandbox.isPackageSandboxed(packages[0], UserHandle.getUserId(callingUid));
+    }
+
     /**
      * Filter the access to the input method by rules of the package visibility. Return {@code true}
      * if the given input method is the currently selected one or visible to the caller.
@@ -6057,6 +6075,14 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
      */
     private boolean canCallerAccessInputMethod(@NonNull String targetPkgName, int callingUid,
             @UserIdInt int userId, @NonNull InputMethodSettings settings) {
+        if (isCallerSandboxed(callingUid)) {
+            for (InputMethodInfo imi : settings.getMethodList()) {
+                if (imi.getPackageName().equals(targetPkgName)) {
+                    return imi.isSystem() || imi.getServiceInfo().applicationInfo.uid == callingUid;
+                }
+            }
+            return false;
+        }
         final String selectedImeId = settings.getSelectedInputMethod();
         final ComponentName selectedImeComponent = selectedImeId != null
                 ? InputMethodUtils.convertIdToComponentName(selectedImeId) : null;

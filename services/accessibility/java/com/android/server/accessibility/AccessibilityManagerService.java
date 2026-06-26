@@ -232,6 +232,7 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.statusbar.StatusBarManagerInternal;
 import com.android.server.utils.Slogf;
 import com.android.server.wm.ActivityTaskManagerInternal;
+import com.android.server.wm.AxSandboxService;
 import com.android.server.wm.WindowManagerInternal;
 import com.android.settingslib.RestrictedLockUtils;
 
@@ -1631,6 +1632,14 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             // performs the current profile parent resolution.
             final int resolvedUserId = mSecurityPolicy
                     .resolveCallingUserIdEnforcingPermissionsLocked(userId);
+
+            final AxSandboxService sandbox = AxSandboxService.get();
+            final String[] clientPackages = sandbox == null || !sandbox.hasSandboxedPackages()
+                    ? null : mPackageManager.getPackagesForUid(Binder.getCallingUid());
+            if (clientPackages != null && sandbox.isPackageSandboxed(clientPackages[0],
+                    UserHandle.getCallingUserId())) {
+                return IntPair.of(0, 0);
+            }
 
             AccessibilityUserState userState = getUserStateLocked(resolvedUserId);
             // Support a process moving from the default device to a single virtual

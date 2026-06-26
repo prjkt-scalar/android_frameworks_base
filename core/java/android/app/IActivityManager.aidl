@@ -78,6 +78,8 @@ import android.os.WorkSource;
 import android.service.voice.IVoiceInteractionSession;
 import android.view.RemoteAnimationDefinition;
 import android.view.RemoteAnimationAdapter;
+import com.android.internal.app.HiddenNotificationInfo;
+import com.android.internal.app.IHiddenNotificationListener;
 import com.android.internal.app.IVoiceInteractor;
 import com.android.internal.os.IResultReceiver;
 import com.android.internal.policy.IKeyguardDismissCallback;
@@ -1087,4 +1089,27 @@ interface IActivityManager {
     @EnforcePermission("MANAGE_ACTIVITY_TASKS")
     void setPrewarmedApps(in @nullable List<String> added, in @nullable List<String> removed,
             int userId, boolean triggerOomAdjUpdate);
+
+    boolean isSandboxPackageHidden(String packageName, int userId);
+    boolean isSandboxPackageHiddenFromLauncher(String packageName, int userId);
+    void setSandboxPackageHidden(String packageName, boolean hidden, int userId);
+    void setSandboxPackageHiddenFromLauncher(String packageName, boolean hidden, int userId);
+    List<String> getSandboxHiddenPackages(int userId);
+    List<String> getSandboxHiddenFromLauncherPackages(int userId);
+    void registerSandboxHiddenNotificationListener(in IHiddenNotificationListener listener);
+    void unregisterSandboxHiddenNotificationListener(in IHiddenNotificationListener listener);
+    List<HiddenNotificationInfo> getSandboxHiddenNotifications();
+    boolean isSandboxPackageSandboxed(String packageName, int userId);
+    void addSandboxPackage(String packageName, int userId);
+    void removeSandboxPackage(String packageName, int userId);
+    List<String> getSandboxPackages(int userId);
+    void setSandboxRestrictedGids(String packageName, in int[] gids, int userId);
+    int[] getSandboxRestrictedGids(String packageName, int userId);
+    boolean isSandboxDataIsolationEnabled(String packageName, int userId);
+    void setSandboxDataIsolationEnabled(String packageName, boolean enabled, int userId);
+    boolean isSandboxSpoofSettingEnabled(String packageName, String settingKey, int userId);
+    void setSandboxSpoofSettingEnabled(String packageName, String settingKey, boolean enabled,
+            int userId);
+    List<String> getSandboxEnabledSpoofSettings(String packageName, int userId);
+    String getSandboxSpoofedSetting(String callingPackage, String settingName, int userId);
 }

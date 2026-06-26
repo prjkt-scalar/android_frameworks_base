@@ -1412,7 +1412,8 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
             if ("com.android.settings.files".equals(grantUri.uri.getAuthority())
                     || "com.android.settings.module_licenses".equals(grantUri.uri.getAuthority())
                     || "com.android.server.companion.universalclipboard.fileprovider"
-                            .equals(grantUri.uri.getAuthority())) {
+                            .equals(grantUri.uri.getAuthority())
+                    || "org.scalar.sandbox.vault".equals(grantUri.uri.getAuthority())) {
                 // Exempted authority for
                 // 1. cropping user photos and sharing a generated license html
                 //    file in Settings app
