@@ -69,6 +69,7 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.os.Trace;
+import android.service.notification.StatusBarNotification;
 import android.util.AttributeSet;
 import android.util.IndentingPrintWriter;
 import android.util.Log;
@@ -8308,5 +8309,24 @@ public class NotificationStackScrollLayout
         if (SPEW) {
             Log.v(TAG, logMsg);
         }
+    }
+
+    public void onAppLockerUpdate(String packageName) {
+        boolean hideSensitive = mAmbientState.isHideSensitive();
+        int childCount = getChildCount();
+        for (int i = 0; i < childCount; i++) {
+            ExpandableView child = getChildAtIndex(i);
+            if (child instanceof ExpandableNotificationRow row) {
+                StatusBarNotification sbn = row.getEntryAdapter() != null
+                        ? row.getEntryAdapter().getSbn() : null;
+                if (sbn == null) continue;
+                if (packageName != null && !packageName.equals(sbn.getPackageName())) {
+                    continue;
+                }
+                row.setHideSensitive(hideSensitive, false, 0, 0);
+                onChildHeightChanged(child, true, "applocker-update");
+            }
+        }
+        updateContentHeight();
     }
 }

@@ -243,6 +243,7 @@ import android.app.AppGlobals;
 import android.app.AppLockInternal;
 import android.app.AppOpsManager;
 import android.app.AutomaticZenRule;
+import android.app.AxSandboxManager;
 import android.app.IActivityManager;
 import android.app.IBinderSession;
 import android.app.ICallNotificationEventCallback;
@@ -9991,6 +9992,11 @@ public class NotificationManagerService extends SystemService {
         fixNotificationWithChannel(notification, channel, notificationUid, pkg);
 
         final NotificationRecord r = new NotificationRecord(getContext(), n, channel);
+        if (sandbox != null && sandbox.hasAppLock(pkg, userId)) {
+            notification.extras.putBoolean(AxSandboxManager.EXTRA_NOTIFICATION_APP_LOCKED, true);
+        } else {
+            notification.extras.remove(AxSandboxManager.EXTRA_NOTIFICATION_APP_LOCKED);
+        }
         r.setIsAppImportanceLocked(mPermissionHelper.isPermissionUserSet(pkg, userId));
         r.setPostSilently(postSilently);
         r.setFlagBubbleRemoved(false);

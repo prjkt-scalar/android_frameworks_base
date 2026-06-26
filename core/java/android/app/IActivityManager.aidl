@@ -79,6 +79,8 @@ import android.service.voice.IVoiceInteractionSession;
 import android.view.RemoteAnimationDefinition;
 import android.view.RemoteAnimationAdapter;
 import com.android.internal.app.HiddenNotificationInfo;
+import com.android.internal.app.IAppLockStateListener;
+import com.android.internal.app.IAppSessionListener;
 import com.android.internal.app.IHiddenNotificationListener;
 import com.android.internal.app.IVoiceInteractor;
 import com.android.internal.os.IResultReceiver;
@@ -1090,6 +1092,18 @@ interface IActivityManager {
     void setPrewarmedApps(in @nullable List<String> added, in @nullable List<String> removed,
             int userId, boolean triggerOomAdjUpdate);
 
+    int getSandboxAppLockState(String packageName, int userId);
+    void addSandboxLockedApp(String packageName, int userId);
+    void removeSandboxLockedApp(String packageName, int userId);
+    List<String> getSandboxLockedPackages(int userId);
+    List<String> getSandboxLockablePackages(int userId);
+    boolean isSandboxPackageLockable(String packageName, int userId);
+    void unlockSandboxApp(String packageName, int userId);
+    void promptSandboxUnlock(String packageName, int userId);
+    void registerSandboxAppLockStateListener(in IAppLockStateListener listener);
+    void unregisterSandboxAppLockStateListener(in IAppLockStateListener listener);
+    void registerSandboxAppSessionListener(in IAppSessionListener listener);
+    void unregisterSandboxAppSessionListener(in IAppSessionListener listener);
     boolean isSandboxPackageHidden(String packageName, int userId);
     boolean isSandboxPackageHiddenFromLauncher(String packageName, int userId);
     void setSandboxPackageHidden(String packageName, boolean hidden, int userId);

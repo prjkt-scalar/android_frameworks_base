@@ -21,6 +21,7 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.LatencyTester
 import com.android.systemui.SliceBroadcastRelayHandler
 import com.android.systemui.accessibility.Magnification
+import com.android.systemui.applocker.AppLockerHelper
 import com.android.systemui.back.domain.interactor.BackActionInteractor
 import com.android.systemui.biometrics.BiometricNotificationService
 import com.android.systemui.bluetooth.BroadcastSinkStartable
@@ -348,4 +349,9 @@ abstract class SystemUICoreStartableModule {
     @IntoMap
     @ClassKey(KeyguardOcclusionStartable::class)
     abstract fun bindKeyguardOcclusionStartable(impl: KeyguardOcclusionStartable): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(AppLockerHelper::class)
+    abstract fun bindAppLockerHelper(impl: AppLockerHelper): CoreStartable
 }

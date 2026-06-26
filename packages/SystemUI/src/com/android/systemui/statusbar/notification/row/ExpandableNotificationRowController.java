@@ -44,6 +44,7 @@ import com.android.systemui.animation.Expandable;
 import com.android.systemui.animation.SharedContainerTransitionAnimator;
 import com.android.systemui.animation.TransitionAnimator;
 import com.android.systemui.animation.TransitionSource;
+import com.android.systemui.applocker.AppLockerHelper;
 import com.android.systemui.flags.FeatureFlagsClassic;
 import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.plugins.FalsingManager;
@@ -139,6 +140,7 @@ public class ExpandableNotificationRowController implements NotifViewController 
     private final Optional<AnimatedNotificationBackgroundProvider>
             mAnimatedNotificationBackgroundProvider;
     private final AnimationStatusRepository mAnimationStatusRepository;
+    private final AppLockerHelper mAppLockerHelper;
     private final Context mContext;
     private final NotificationStackScrollLayoutController mNotificationStackScrollController;
     @Nullable
@@ -311,7 +313,8 @@ public class ExpandableNotificationRowController implements NotifViewController 
             NotificationActivityStarter notificationActivityStarter,
             Optional<AnimatedNotificationBackgroundProvider> animatedNotificationBackgroundProvider,
             AnimationStatusRepository animationStatusRepository,
-            NotificationStackScrollLayoutController notificationStackScrollController) {
+            NotificationStackScrollLayoutController notificationStackScrollController,
+            AppLockerHelper appLockerHelper) {
         mView = view;
         mContext = context;
         mListContainer = listContainer;
@@ -355,6 +358,7 @@ public class ExpandableNotificationRowController implements NotifViewController 
         mAnimationStatusRepository = animationStatusRepository;
         mNotificationStackScrollController = notificationStackScrollController;
         mTransitionSource = createTransitionSource();
+        mAppLockerHelper = appLockerHelper;
     }
 
     String loadsGutsAppName(Context context, PipelineEntry pipelineEntry) {
@@ -420,7 +424,8 @@ public class ExpandableNotificationRowController implements NotifViewController 
                 mBundleInteractionLogger,
                 mNotificationActivityStarter,
                 mAnimatedNotificationBackgroundProvider,
-                mAnimationStatusRepository);
+                mAnimationStatusRepository,
+                mAppLockerHelper);
         mView.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         mView.setOnPinnedSnoozeCallback(mHeadsUpNotificationInteractor::snooze);
         if (mAllowLongPress) {

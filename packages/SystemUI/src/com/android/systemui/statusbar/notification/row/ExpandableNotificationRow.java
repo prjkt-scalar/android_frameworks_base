@@ -31,6 +31,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator.AnimatorUpdateListener;
+import android.app.AxSandboxManager;
 import android.app.Notification;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -50,6 +51,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.service.notification.StatusBarNotification;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.FloatProperty;
@@ -97,6 +99,7 @@ import com.android.systemui.animation.TransitionAnimator;
 import com.android.systemui.dump.util.DumpUtilsKt;
 import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
+import com.android.systemui.applocker.AppLockerHelper;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.plugins.PluginListener;
 import com.android.systemui.plugins.statusbar.NotificationMenuRowPlugin;
@@ -213,6 +216,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     private RowContentBindStage mRowContentBindStage;
     private PeopleNotificationIdentifier mPeopleNotificationIdentifier;
     private NotificationActivityStarter mNotificationActivityStarter;
+    private AppLockerHelper mAppLockerHelper;
     private MetricsLogger mMetricsLogger;
     private NotificationChildrenContainerLogger mChildrenContainerLogger;
     private ColorUpdateLogger mColorUpdateLogger;
@@ -435,6 +439,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     }
 
     private void toggleExpansionState(View v, boolean shouldLogExpandClickMetric) {
+        if (doesNotificationNeedAuth() && !isOnKeyguard()) {
+            promptAppUnlock();
+            return;
+        }
         if (isBundle()
                 || (!shouldShowPublic() && (!mIsMinimized || isExpanded()) && isGroupRoot())) {
             mGroupExpansionChanging = true;
@@ -476,6 +484,32 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 mMetricsLogger.action(MetricsEvent.ACTION_NOTIFICATION_EXPANDER, nowExpanded);
             }
         }
+    }
+
+    private StatusBarNotification getAppLockSbn() {
+        return mEntryAdapter != null ? mEntryAdapter.getSbn() : null;
+    }
+
+    private boolean isNotificationAppLocked() {
+        StatusBarNotification sbn = getAppLockSbn();
+        if (sbn == null) return false;
+        if (!sbn.getNotification().extras
+                .getBoolean(AxSandboxManager.EXTRA_NOTIFICATION_APP_LOCKED, false)) {
+            return false;
+        }
+        return mAppLockerHelper.needsAuth(sbn.getPackageName(), sbn.getUserId());
+    }
+
+    private boolean doesNotificationNeedAuth() {
+        StatusBarNotification sbn = getAppLockSbn();
+        if (sbn == null) return false;
+        return mAppLockerHelper.needsAuth(sbn.getPackageName(), sbn.getUserId());
+    }
+
+    private void promptAppUnlock() {
+        StatusBarNotification sbn = getAppLockSbn();
+        if (sbn == null) return;
+        mAppLockerHelper.promptUnlock(sbn.getPackageName(), sbn.getUserId());
     }
 
     private boolean mKeepInParentForDismissAnimation;
@@ -2404,7 +2438,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             BundleInteractionLogger bundleInteractionLogger,
             NotificationActivityStarter notificationActivityStarter,
             Optional<AnimatedNotificationBackgroundProvider> animatedNotificationBackgroundProvider,
-            AnimationStatusRepository animationStatusRepository) {
+            AnimationStatusRepository animationStatusRepository,
+            AppLockerHelper appLockerHelper) {
         mEntryAdapter = entryAdapter;
         mIsBundle = entryAdapter instanceof BundleEntryAdapter;
         if (isBundle()) {
@@ -2416,6 +2451,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         mAppName = appName;
         mRebindingTracker = notificationRebindingTracker;
         mNotificationActivityStarter = notificationActivityStarter;
+        mAppLockerHelper = appLockerHelper;
         if (mMenuRow == null) {
             mMenuRow = new NotificationMenuRow(
                     mContext, peopleNotificationIdentifier, mNotificationActivityStarter);
@@ -3499,7 +3535,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (mGuts != null && mGuts.isExposed()) {
             return mGuts.getIntrinsicHeight();
         }
-        if (mSensitive && mHideSensitiveForIntrinsicHeight) {
+        if ((mSensitive && mHideSensitiveForIntrinsicHeight) || isNotificationAppLocked()) {
             return getMinHeight();
         }
         if (mIsSummaryWithChildren) {
@@ -3769,6 +3805,20 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             // Just request the correct layout, even if the height hasn't changed
             getShowingLayout().requestSelectLayout(/* needsAnimation= */ true);
         }
+        updateAppLockedShowingState();
+    }
+
+    private void updateAppLockedShowingState() {
+        boolean wasPublic = mShowingPublic;
+        mShowingPublic = (mSensitive && mHideSensitiveForIntrinsicHeight)
+                || isNotificationAppLocked();
+        if (wasPublic != mShowingPublic) {
+            if (mShowingPublicInitialized) {
+                mPublicLayout.setVisibility(mShowingPublic ? View.VISIBLE : View.INVISIBLE);
+                updateChildrenVisibility();
+            }
+            notifyHeightChanged(/* needsAnimation= */ true, "ENR.updateAppLockedShowingState");
+        }
     }
 
     /** Sets whether this notification row should show the notification expander or not */
@@ -3801,7 +3851,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             return;
         }
         boolean oldShowingPublic = mShowingPublic;
-        mShowingPublic = mSensitive && hideSensitive;
+        mShowingPublic = (mSensitive && hideSensitive) || isNotificationAppLocked();
         boolean isShowingLayoutNotChanged = mShowingPublic == oldShowingPublic;
         if (mShowingPublicInitialized && isShowingLayoutNotChanged) {
             return;
@@ -3917,6 +3967,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     }
 
     private boolean shouldShowPublic() {
+        if (isNotificationAppLocked()) {
+            return true;
+        }
         return mSensitive && mHideSensitiveForIntrinsicHeight;
     }
 

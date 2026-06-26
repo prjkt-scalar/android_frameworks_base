@@ -494,9 +494,11 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.HiddenNotificationInfo;
+import com.android.internal.app.IAppLockStateListener;
 import com.android.internal.app.IAppOpsActiveCallback;
 import com.android.internal.app.IAppOpsCallback;
 import com.android.internal.app.IAppOpsService;
+import com.android.internal.app.IAppSessionListener;
 import com.android.internal.app.IHiddenNotificationListener;
 import com.android.internal.app.ProcessMap;
 import com.android.internal.app.SystemUserHomeActivity;
@@ -22218,6 +22220,85 @@ public class ActivityManagerService extends IActivityManager.Stub
         if (appId != SYSTEM_UID && appId != ROOT_UID) {
             throw new SecurityException(func + " is only available to the system");
         }
+    }
+
+    private void enforceAppLockCaller(String func) {
+        if (checkCallingPermission(android.Manifest.permission.STATUS_BAR_SERVICE)
+                != PERMISSION_GRANTED) {
+            enforceSandboxCaller(func);
+        }
+    }
+
+    @Override
+    public int getSandboxAppLockState(String packageName, int userId) {
+        enforceAppLockCaller("getSandboxAppLockState");
+        return AxSandboxService.get().getAppLockState(packageName, userId);
+    }
+
+    @Override
+    public void addSandboxLockedApp(String packageName, int userId) {
+        enforceSandboxCaller("addSandboxLockedApp");
+        AxSandboxService.get().addLockedApp(packageName, userId);
+    }
+
+    @Override
+    public void removeSandboxLockedApp(String packageName, int userId) {
+        enforceSandboxCaller("removeSandboxLockedApp");
+        AxSandboxService.get().removeLockedApp(packageName, userId);
+    }
+
+    @Override
+    public List<String> getSandboxLockedPackages(int userId) {
+        enforceSandboxCaller("getSandboxLockedPackages");
+        return AxSandboxService.get().getLockedPackages(userId);
+    }
+
+    @Override
+    public List<String> getSandboxLockablePackages(int userId) {
+        enforceSandboxCaller("getSandboxLockablePackages");
+        return AxSandboxService.get().getLockablePackages(userId);
+    }
+
+    @Override
+    public boolean isSandboxPackageLockable(String packageName, int userId) {
+        enforceSandboxCaller("isSandboxPackageLockable");
+        return AxSandboxService.get().isPackageLockable(packageName, userId);
+    }
+
+    @Override
+    public void unlockSandboxApp(String packageName, int userId) {
+        enforceSandboxCaller("unlockSandboxApp");
+        AxSandboxService.get().unlockApp(packageName, userId);
+    }
+
+    @Override
+    public void promptSandboxUnlock(String packageName, int userId) {
+        enforceAppLockCaller("promptSandboxUnlock");
+        AxSandboxService.get().promptUnlock(packageName, userId);
+    }
+
+    @Override
+    public void registerSandboxAppLockStateListener(IAppLockStateListener listener) {
+        enforceAppLockCaller("registerSandboxAppLockStateListener");
+        AxSandboxService.get().registerAppLockStateListener(listener);
+    }
+
+    @Override
+    public void unregisterSandboxAppLockStateListener(IAppLockStateListener listener) {
+        enforceAppLockCaller("unregisterSandboxAppLockStateListener");
+        AxSandboxService.get().unregisterAppLockStateListener(listener);
+    }
+
+    @Override
+    public void registerSandboxAppSessionListener(IAppSessionListener listener) {
+        enforceAppLockCaller("registerSandboxAppSessionListener");
+        AxSandboxService.get().registerAppSessionListener(listener);
+    }
+
+    @Override
+    public void unregisterSandboxAppSessionListener(IAppSessionListener listener) {
+        enforceAppLockCaller("unregisterSandboxAppSessionListener");
+        AxSandboxService.get().unregisterAppSessionListener(listener);
     }
 
     @Override

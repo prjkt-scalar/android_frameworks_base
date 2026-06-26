@@ -16,11 +16,12 @@
 
 package com.android.systemui.statusbar.notification.collection.coordinator
 
+import android.app.AxSandboxManager
 import android.app.Notification
 import android.os.UserHandle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.keyguard.KeyguardUpdateMonitor
-
+import com.android.systemui.applocker.AppLockerHelper
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.plugins.statusbar.StatusBarStateController
@@ -76,6 +77,7 @@ constructor(
         SensitiveNotificationProtectionController,
     private val deviceEntryInteractor: DeviceEntryInteractor,
     private val sceneInteractor: LegacySceneInteractor,
+    private val appLockerHelper: AppLockerHelper,
     @Application private val scope: CoroutineScope,
 ) :
     Invalidator("SensitiveContentInvalidator"),
@@ -100,6 +102,10 @@ constructor(
             }
         }
 
+    private val onAppLockStateChanged = Runnable {
+        invalidateList("applock-state-changed")
+    }
+
     override fun attach(pipeline: NotifPipeline) {
         if (!SceneContainerFlag.isEnabled) {
             dynamicPrivacyController.addListener(this)
@@ -107,6 +113,7 @@ constructor(
         sensitiveNotificationProtectionController.registerSensitiveStateListener(
             onSensitiveStateChanged
         )
+        appLockerHelper.addRefreshListener(onAppLockStateChanged)
         pipeline.addOnBeforeRenderListListener(this)
         pipeline.addPreRenderInvalidator(this)
         pipeline.addFinalizeFilter(screenshareSecretFilter)
@@ -204,10 +211,19 @@ constructor(
             val shouldProtectNotification =
                 sensitiveNotificationProtectionController.shouldProtectNotification(entry)
 
+            val isAppLocked =
+                entry.sbn.notification.extras.getBoolean(
+                    AxSandboxManager.EXTRA_NOTIFICATION_APP_LOCKED,
+                    false,
+                ) &&
+                    appLockerHelper.needsAuth(entry.sbn.packageName, entry.sbn.user.identifier)
             val needsRedaction =
-                lockscreenUserManager.getRedactionType(entry) != REDACTION_TYPE_NONE
+                isAppLocked || lockscreenUserManager.getRedactionType(entry) != REDACTION_TYPE_NONE
             val isSensitive = userPublic && needsRedaction
-            entry.setSensitive(isSensitive || shouldProtectNotification, deviceSensitive)
+            entry.setSensitive(
+                isSensitive || shouldProtectNotification,
+                isAppLocked || deviceSensitive,
+            )
             entry.row?.setPublicExpanderVisible(!shouldProtectNotification)
         }
     }

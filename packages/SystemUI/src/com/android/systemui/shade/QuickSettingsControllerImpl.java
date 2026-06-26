@@ -2528,4 +2528,9 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         void onFlingQsWithoutClick(ValueAnimator animator, float qsExpansionHeight,
                 float target, float vel);
     }
+
+    public void onAppLockerUpdated(String packageName) {
+        NotificationStackScrollLayout view = mNotificationStackScrollLayoutController.getView();
+        view.post(() -> view.onAppLockerUpdate(packageName));
+    }
 }
