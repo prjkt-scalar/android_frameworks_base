@@ -24,7 +24,6 @@ import android.os.Bundle
 import android.os.DeadObjectException
 import android.os.IBinder
 import android.os.IInterface
-import android.os.RemoteException
 import android.text.TextUtils
 import android.util.Log
 import com.android.settingslib.bluetooth.BluetoothUtils
@@ -214,7 +213,7 @@ class DeviceSettingServiceConnection(
                 },
                 options,
             )
-        } catch (e: RemoteException) {
+        } catch (e: Exception) {
             Log.i(TAG, "Fail to get config", e)
             continuation.resume(null)
         }
