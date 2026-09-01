@@ -142,12 +142,6 @@ class AnrHelper {
                             + timeoutRecord.mReason);
                     return;
                 }
-                if (!mTempDumpedPids.add(incomingPid)) {
-                    Slog.i(TAG,
-                            "Skip ANR being predumped, pid=" + incomingPid + " "
-                            + timeoutRecord.mReason);
-                    return;
-                }
                 for (int i = mAnrRecords.size() - 1; i >= 0; i--) {
                     if (mAnrRecords.get(i).mPid == incomingPid) {
                         Slog.i(TAG,
@@ -155,6 +149,12 @@ class AnrHelper {
                                 + timeoutRecord.mReason);
                         return;
                     }
+                }
+                if (!mTempDumpedPids.add(incomingPid)) {
+                    Slog.i(TAG,
+                            "Skip ANR being predumped, pid=" + incomingPid + " "
+                            + timeoutRecord.mReason);
+                    return;
                 }
                 // We dump the main process as soon as we can on a different thread,
                 // this is done as the main process's dump can go stale in a few hundred
@@ -164,10 +164,12 @@ class AnrHelper {
                 Future<File> firstPidDumpPromise = mEarlyDumpExecutor.submit(() -> {
                     // the class AnrLatencyTracker is not generally thread safe but the values
                     // recorded/touched by the Temporary dump thread(s) are all volatile/atomic.
-                    File tracesFile = StackTracesDumpHelper.dumpStackTracesTempFile(incomingPid,
-                            timeoutRecord.mLatencyTracker);
-                    mTempDumpedPids.remove(incomingPid);
-                    return tracesFile;
+                    try {
+                        return StackTracesDumpHelper.dumpStackTracesTempFile(incomingPid,
+                                timeoutRecord.mLatencyTracker);
+                    } finally {
+                        mTempDumpedPids.remove(incomingPid);
+                    }
                 });
 
                 timeoutRecord.mLatencyTracker.anrRecordPlacingOnQueueWithSize(mAnrRecords.size());
