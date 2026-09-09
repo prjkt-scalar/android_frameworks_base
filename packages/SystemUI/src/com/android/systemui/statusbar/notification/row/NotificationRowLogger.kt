@@ -241,6 +241,7 @@ class NotificationRowLogger @Inject constructor(
         from: MagneticNotificationRowManagerImpl.State,
         to: MagneticNotificationRowManagerImpl.State,
     ) {
+        if (from == to) return
         buffer.log(
             TAG,
             LogLevel.ERROR,
