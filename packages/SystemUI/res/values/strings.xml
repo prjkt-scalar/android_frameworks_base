@@ -5468,4 +5468,7 @@
     <string name="personal_context_feedback_dont_send">Don\'t send</string>
     <!-- END PERSONAL CONTEXT FEEDBACK CONFIRMATION DIALOG -->
 
+    <!-- HarmonyOS Control Centre -->
+    <string name="harmony_not_playing">Not playing</string>
+    <string name="harmony_connected">Connected</string>
 </resources>
