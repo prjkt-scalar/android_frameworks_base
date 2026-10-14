@@ -395,5 +395,11 @@ class KosmosJavaAdapter() {
         kosmos.setDeviceEntered(isEntered)
     }
 
+    fun setDeviceEntered(isEntered: Boolean = true) {
+        deviceUnlockedInteractor
+        kosmos.runCurrent()
+        kosmos.setDeviceEntered(isEntered)
+    }
+
     val javaAdapter by lazy { kosmos.javaAdapter }
 }
