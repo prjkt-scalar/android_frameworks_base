@@ -6891,7 +6891,10 @@ public final class Settings {
         public static final String POWER_LONG_PRESS_SQUEEZE = "power_long_press_squeeze";
 
         /**
-         * Defines the screen-off animation to display
+         * Defines the screen-off animation to display.
+         * 0 = Fade (stock ColorFade behaviour, default)
+         * 1 = CRT (ElectronBeam)
+         * 2 = Scale (ElectronBeam)
          */
         @Hide
         public static final String SCREEN_OFF_ANIMATION = "screen_off_animation";
