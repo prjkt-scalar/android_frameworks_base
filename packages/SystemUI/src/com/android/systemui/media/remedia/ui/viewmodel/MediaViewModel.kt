@@ -36,6 +36,7 @@ import com.android.systemui.media.controls.util.MediaUiEventLogger
 import com.android.systemui.media.remedia.domain.interactor.MediaInteractor
 import com.android.systemui.media.remedia.domain.model.MediaActionModel
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
+import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.media.remedia.shared.model.MediaAppIconModel
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
@@ -92,6 +93,9 @@ constructor(
 
     private val indexFromInteractor: Int
         get() {
+            if (MediaControlsInComposeFlag.isEnabled) {
+                return interactor.currentCarouselIndex
+            }
             // allow update cards index on locations if the number of cards stays the same.
             if (isVisible() || interactor.sessions.size == latestVersion.size) {
                 latestCurrentIndex = interactor.currentCarouselIndex
@@ -417,13 +421,22 @@ constructor(
                 }
             }
             .let {
-                if (isVisible()) {
-                    if (latestVersion.size != it.size) {
-                        mediaLogger.logMediaCarouselInfo(currentIndex, it.size)
+                if (MediaControlsInComposeFlag.isEnabled) {
+                    // The Compose carousel controls its own visibility and doesn't need the
+                    // legacy "freeze the card list while hidden" behavior. Reading isVisible()
+                    // here would also make this derived state depend on QS expansion progress,
+                    // recreating every card (and recomposing the whole carousel) on every frame
+                    // of the QS expand/collapse animation.
+                    it
+                } else {
+                    if (isVisible()) {
+                        if (latestVersion.size != it.size) {
+                            mediaLogger.logMediaCarouselInfo(currentIndex, it.size)
+                        }
+                        latestVersion = it
                     }
-                    latestVersion = it
+                    latestVersion
                 }
-                latestVersion
             }
     }
 
@@ -462,7 +475,10 @@ constructor(
     /** Notifies that the card at [cardIndex] has been selected in the UI. */
     fun onCardSelected(cardIndex: Int) {
         if (cardIndex == selectedCardIndex) return
-        check(!isVisible() || cardIndex >= 0 && cardIndex < cards.size) {
+        check(
+            MediaControlsInComposeFlag.isEnabled || !isVisible() ||
+                cardIndex >= 0 && cardIndex < cards.size
+        ) {
             "Invalid card index $cardIndex"
         }
         selectedCardIndex = cardIndex
