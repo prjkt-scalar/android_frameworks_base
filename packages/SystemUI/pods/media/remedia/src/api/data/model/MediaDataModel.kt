@@ -18,6 +18,9 @@ package com.android.systemui.media.remedia.data.model
 
 import android.app.PendingIntent
 import android.media.session.MediaSession
+import androidx.compose.runtime.MutableLongState
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import com.android.internal.logging.InstanceId
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.media.controls.shared.model.MediaButton
@@ -58,8 +61,9 @@ data class MediaDataModel(
     val clickIntent: PendingIntent?,
     val state: MediaSessionState,
     val durationMs: Long,
-    val positionMs: Long,
-    val seekbarContentDescription: String = "",
+    /** Updated independently so playback ticks only invalidate readers of the position. */
+    val playbackPositionMs: MutableLongState,
+    val seekbarContentDescription: MutableState<String> = mutableStateOf(""),
     val cachedDurationDescription: String = "",
     val canShowSeekbar: Boolean,
     val canBeScrubbed: Boolean,

@@ -393,13 +393,13 @@ constructor(
                 get() = dataModel.state
 
             override val positionMs: Long
-                get() = dataModel.positionMs
+                get() = dataModel.playbackPositionMs.longValue
 
             override val durationMs: Long
                 get() = dataModel.durationMs
 
             override val seekbarContentDescription: String
-                get() = dataModel.seekbarContentDescription
+                get() = dataModel.seekbarContentDescription.value
 
             override val outputDevice: MediaOutputDeviceModel
                 get() =
