@@ -6885,6 +6885,12 @@ public final class Settings {
         public static final String SHOW_APP_VOLUME = "show_app_volume";
 
         /**
+         * Squeeze effect on power button long press
+         */
+        @Hide
+        public static final String POWER_LONG_PRESS_SQUEEZE = "power_long_press_squeeze";
+
+        /**
          * Whether to show power menu on LockScreen
          */
         @Hide
