@@ -661,7 +661,7 @@ constructor(
                                                     model.playbackPositionMs.longValue,
                                                     durationDesc,
                                                 )
-                                            model.copy(
+                                            model.withUpdatedMetadata(metadata).copy(
                                                 canBeScrubbed = isSeekAvailable(playbackState),
                                                 canShowSeekbar =
                                                     canShowSeekbar(playbackState, duration),
@@ -711,7 +711,7 @@ constructor(
                                             model.playbackPositionMs.longValue,
                                             durationDesc,
                                         )
-                                    model.copy(
+                                    model.withUpdatedMetadata(latestMetadata).copy(
                                         canBeScrubbed = isSeekAvailable(playbackState),
                                         canShowSeekbar =
                                             canShowSeekbar(playbackState, latestDuration),
@@ -843,6 +843,18 @@ constructor(
         )
         sortedMap[key] = newModel
         sortedMedia = sortedMap
+    }
+
+    private fun MediaDataModel.withUpdatedMetadata(metadata: MediaMetadata?): MediaDataModel {
+        if (metadata == null) return this
+        val newTitle =
+            metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)?.takeIf { it.isNotBlank() }
+                ?: metadata.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() }
+                ?: title
+        val newSubtitle =
+            metadata.getString(MediaMetadata.METADATA_KEY_ARTIST)?.takeIf { it.isNotBlank() }
+                ?: subtitle
+        return copy(title = newTitle, subtitle = newSubtitle)
     }
 
     private fun canShowSeekbar(playbackState: PlaybackState?, duration: Long): Boolean {
