@@ -539,7 +539,7 @@ constructor(
                                 ?.let { latestModel ->
                                     updateMediaModelInStateLocked(latestModel) { model ->
                                         val playbackState = controller.playbackState
-                                        model.copy(
+                                        model.withUpdatedMetadata(metadata).copy(
                                             canBeScrubbed = isSeekAvailable(playbackState),
                                             canShowSeekbar =
                                                 canShowSeekbar(playbackState, metadata),
@@ -666,6 +666,18 @@ constructor(
                 }
             currentMedia[index] = newModel
         }
+    }
+
+    private fun MediaDataModel.withUpdatedMetadata(metadata: MediaMetadata?): MediaDataModel {
+        if (metadata == null) return this
+        val newTitle =
+            metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)?.takeIf { it.isNotBlank() }
+                ?: metadata.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() }
+                ?: title
+        val newSubtitle =
+            metadata.getString(MediaMetadata.METADATA_KEY_ARTIST)?.takeIf { it.isNotBlank() }
+                ?: subtitle
+        return copy(title = newTitle, subtitle = newSubtitle)
     }
 
     private fun canShowSeekbar(playbackState: PlaybackState?, metadata: MediaMetadata?): Boolean {
