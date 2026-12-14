@@ -18,6 +18,9 @@ package android.media;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
+
+import java.util.Objects;
 
 @Hide
 public class AppVolume {
@@ -48,5 +51,19 @@ public class AppVolume {
 
     public boolean isActive() {
         return mActive;
+    }
+
+    @Override
+    public boolean equals(@Nullable Object o) {
+        if (this == o) return true;
+        if (!(o instanceof AppVolume)) return false;
+        AppVolume that = (AppVolume) o;
+        return Float.compare(mVolume, that.mVolume) == 0 && mMute == that.mMute
+                && mActive == that.mActive && Objects.equals(mPackageName, that.mPackageName);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(mPackageName, mVolume, mMute, mActive);
     }
 }
