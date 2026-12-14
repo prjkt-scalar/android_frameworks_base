@@ -38,6 +38,8 @@ import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.android.systemui.volume.VolumePanelDialogManager
 import com.android.systemui.volume.dialog.domain.interactor.ExpandedAudioTileDetailsFeatureInteractor
 import com.android.systemui.volume.domain.model.VolumePanelRoute
+import com.android.systemui.volume.panel.component.appvolume.ui.composable.AppVolumePanelRoot
+import com.android.systemui.volume.panel.component.appvolume.ui.viewmodel.AppVolumePanelViewModel
 import com.android.systemui.volume.panel.domain.interactor.VolumePanelGlobalStateInteractor
 import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource.DIALOG_DISMISSED
 import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource.INTENT
@@ -48,6 +50,7 @@ import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -68,7 +71,10 @@ constructor(
     private val uiEventLogger: UiEventLogger,
     private val volumePanelGlobalStateInteractor: VolumePanelGlobalStateInteractor,
     private val expandedAudioTileDetailsFeatureInteractor: ExpandedAudioTileDetailsFeatureInteractor,
+    private val appVolumePanelViewModelFactory: AppVolumePanelViewModel.Factory,
 ) {
+
+    private val isAppVolumePanelVisible = MutableStateFlow(false)
 
     fun start() {
         volumePanelGlobalStateInteractor.globalState
@@ -79,6 +85,21 @@ constructor(
                     conflatedCallbackFlow<Unit> {
                             val dialog = createNewVolumePanelDialog()
                             uiEventLogger.log(VolumePanelUiEvent.VOLUME_PANEL_SHOWN)
+                            dialog.show()
+                            awaitClose { dialog.dismiss() }
+                        }
+                        .flowOn(mainContext)
+                } else {
+                    emptyFlow()
+                }
+            }
+            .launchIn(applicationScope)
+
+        isAppVolumePanelVisible
+            .flatMapLatest { isVisible ->
+                if (isVisible) {
+                    conflatedCallbackFlow<Unit> {
+                            val dialog = createAppVolumePanelDialog()
                             dialog.show()
                             awaitClose { dialog.dismiss() }
                         }
@@ -100,16 +121,18 @@ constructor(
                 )
             VolumePanelRoute.SYSTEM_UI_VOLUME_PANEL ->
                 volumePanelDialogManager.create(aboveStatusBar = true, view = null)
-            VolumePanelRoute.APP_VOLUME_PANEL ->
-                activityStarter.startActivity(
-                    /* intent= */ Intent(Settings.Panel.ACTION_APP_VOLUME),
-                    /* dismissShade= */ true
-                )
+            VolumePanelRoute.APP_VOLUME_PANEL -> showAppVolumePanel()
         }
     }
 
     private fun showNewVolumePanel() {
+        isAppVolumePanelVisible.value = false
         volumePanelGlobalStateInteractor.setVisible(true, INTENT)
+    }
+
+    private fun showAppVolumePanel() {
+        volumePanelGlobalStateInteractor.setVisible(false, INTENT)
+        isAppVolumePanelVisible.value = true
     }
 
     private fun createNewVolumePanelDialog(): Dialog {
@@ -133,6 +156,29 @@ constructor(
             // TODO(b/337205027) change maxWidth
             maxWidth = 800.dp,
             theme = R.style.Theme_SystemUI_BottomSheet_VolumePanel,
+            containerColorProvider = { MaterialTheme.colorScheme.surface },
+        )
+    }
+
+    private fun createAppVolumePanelDialog(): Dialog {
+        return dialogFactory.createBottomSheet(
+            content = { dialog ->
+                LaunchedEffect(dialog) {
+                    dialog.setOnDismissListener { isAppVolumePanelVisible.value = false }
+                }
+
+                val coroutineScope = rememberCoroutineScope()
+                AppVolumePanelRoot(
+                    remember(coroutineScope) {
+                        appVolumePanelViewModelFactory.create(coroutineScope) {
+                            isAppVolumePanelVisible.value = false
+                        }
+                    },
+                    Modifier.sysUiResTagContainer(),
+                )
+            },
+            isDraggable = false,
+            maxWidth = 800.dp,
             containerColorProvider = { MaterialTheme.colorScheme.surface },
         )
     }
