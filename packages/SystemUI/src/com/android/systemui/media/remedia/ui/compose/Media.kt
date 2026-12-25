@@ -81,6 +81,7 @@ import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults.colors
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
+import androidx.compose.material3.carousel.CarouselItemScope
 import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material3.ripple
@@ -99,19 +100,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -132,6 +147,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -183,6 +199,7 @@ import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.verticalSquish
 import com.android.systemui.res.R
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.launch
@@ -365,7 +382,7 @@ private fun CardCarouselContent(
                             mediaSquishiness = mediaSquishiness,
                             expansion = expansion,
                             modifier =
-                                Modifier.maskClip(roundedCornerShape)
+                                roundedMaskClip(32.dp)
                                     .fillMaxWidth()
                                     .sysuiResTag(MediaRes.MEDIA_CONTROLS),
                         )
@@ -407,6 +424,29 @@ private fun CardCarouselContent(
             viewModel.onScrollToFirstCard()
         }
     }
+}
+
+/** P404: maskClip as a rounded outline; its path is slow to clip to on every moving frame. */
+@Composable
+private fun CarouselItemScope.roundedMaskClip(cornerRadius: Dp): Modifier {
+    val drawInfo = carouselItemDrawInfo
+    val shape =
+        remember(drawInfo, cornerRadius) {
+            object : Shape {
+                override fun createOutline(
+                    size: Size,
+                    layoutDirection: LayoutDirection,
+                    density: Density,
+                ): Outline {
+                    val mask = drawInfo.maskRect.intersect(size.toRect())
+                    if (mask.width <= 0f || mask.height <= 0f) return Outline.Rectangle(Rect.Zero)
+                    val radius =
+                        min(with(density) { cornerRadius.toPx() }, mask.minDimension / 2f)
+                    return Outline.Rounded(RoundRect(mask, CornerRadius(radius)))
+                }
+            }
+        }
+    return Modifier.clip(shape)
 }
 
 /** Renders the UI of a single media card. */
@@ -1273,6 +1313,20 @@ private fun SeekBarTrack(
         }
     }
 
+    if (isThumbEnabled) {
+        // P404: the wave ends at the thumb, so it never changes shape and can be an image.
+        SeekBarImageTrack(
+            progress = { sliderState.value },
+            waveOffset = { animatedWaveOffset.value },
+            amplitudeFraction = { animatedAmplitude / amplitude },
+            colors = colors,
+            waveLength = waveLength,
+            amplitude = amplitude,
+            modifier = modifier,
+        )
+        return
+    }
+
     val path = remember { Path() }
 
     // Render the track.
@@ -1325,30 +1379,18 @@ private fun SeekBarTrack(
         // To handle the change in colors, we use the same path twice.
         // Paths are shifted by offsetPx due to the translation to the left.
         translate(left = -offsetPx, top = 0f) {
-            // Draw inactive path first.
-            if (isThumbEnabled) {
-                // The flat line after the thumb, if thumb is enabled.
-                drawLine(
+            // Draw the full inactive path first (wave -> transition -> flat).
+            clipRect(
+                left = offsetPx,
+                top = -amplitudePx * 2,
+                right = size.width + offsetPx,
+                bottom = amplitudePx * 2,
+            ) {
+                drawPath(
+                    path = path,
                     color = colors.inactiveTrackColor,
-                    start = Offset(thumbPositionPx + offsetPx, 0f),
-                    end = Offset(size.width + offsetPx, 0f),
-                    strokeWidth = 2.dp.toPx(),
-                    cap = StrokeCap.Round,
+                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
                 )
-            } else {
-                // Draw the full path (wave -> transition -> flat).
-                clipRect(
-                    left = offsetPx,
-                    top = -amplitudePx * 2,
-                    right = size.width + offsetPx,
-                    bottom = amplitudePx * 2,
-                ) {
-                    drawPath(
-                        path = path,
-                        color = colors.inactiveTrackColor,
-                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
-                    )
-                }
             }
 
             // Draw the same path with active Color clipped to the thumb.
@@ -1365,6 +1407,110 @@ private fun SeekBarTrack(
                 )
             }
         }
+    }
+}
+
+/** P404: the track of a seek bar with a thumb; its wave is an image, drawn once and moved. */
+@Composable
+private fun SeekBarImageTrack(
+    progress: () -> Float,
+    waveOffset: () -> Float,
+    amplitudeFraction: () -> Float,
+    colors: SliderColors,
+    waveLength: Dp,
+    amplitude: Dp,
+    modifier: Modifier = Modifier,
+) {
+    // Kept while the track resizes.
+    val image = remember { Ref<ImageBitmap>() }
+    Spacer(
+        modifier.drawWithCache {
+            val strokeWidth = 2.dp.toPx()
+            val waveLengthPx = waveLength.toPx()
+            val waveHeight = amplitude.toPx() + strokeWidth * 2
+            // One wave more than the track, to move by.
+            val minWidth = ceil(size.width + waveLengthPx).toInt()
+            val imageHeight = ceil(waveHeight * 2).toInt()
+            val wave =
+                image.value?.takeIf { it.width >= minWidth && it.height == imageHeight }
+                    ?: waveImage(
+                            width = (minWidth / 256 + 1) * 256,
+                            height = imageHeight,
+                            waveLength = waveLengthPx,
+                            amplitude = amplitude.toPx(),
+                            strokeWidth = strokeWidth,
+                        )
+                        .also { image.value = it }
+
+            onDrawBehind {
+                val thumbPosition = size.width * progress()
+                drawLine(
+                    color = colors.inactiveTrackColor,
+                    start = Offset(thumbPosition, 0f),
+                    end = Offset(size.width, 0f),
+                    strokeWidth = strokeWidth,
+                    cap = StrokeCap.Round,
+                )
+                if (thumbPosition <= 0f) return@onDrawBehind
+                val fraction = amplitudeFraction().fastCoerceIn(0f, 1f)
+                if (fraction <= 0.05f) {
+                    // Scaled this flat, the wave would be too thin.
+                    drawLine(
+                        color = colors.activeTrackColor,
+                        start = Offset.Zero,
+                        end = Offset(thumbPosition, 0f),
+                        strokeWidth = strokeWidth,
+                        cap = StrokeCap.Round,
+                    )
+                    return@onDrawBehind
+                }
+                clipRect(left = 0f, top = -waveHeight, right = thumbPosition, bottom = waveHeight) {
+                    withTransform({
+                        translate(left = -waveLengthPx * waveOffset())
+                        scale(1f, fraction, pivot = Offset.Zero)
+                    }) {
+                        drawImage(
+                            image = wave,
+                            topLeft = Offset(0f, -imageHeight / 2f),
+                            colorFilter = ColorFilter.tint(colors.activeTrackColor),
+                        )
+                    }
+                }
+            }
+        }
+    )
+}
+
+/** P404: draws a wave across an image, in white to be tinted: the colors can animate. */
+private fun waveImage(
+    width: Int,
+    height: Int,
+    waveLength: Float,
+    amplitude: Float,
+    strokeWidth: Float,
+): ImageBitmap {
+    val path =
+        Path().apply {
+            moveTo(0f, height / 2f)
+            repeat(ceil(width / waveLength * 2).toInt()) { index ->
+                relativeQuadraticTo(
+                    dx1 = waveLength / 4,
+                    dy1 = if (index % 2 == 0) -amplitude else amplitude,
+                    dx2 = waveLength / 2,
+                    dy2 = 0f,
+                )
+            }
+        }
+    val paint =
+        Paint().apply {
+            color = Color.White
+            style = PaintingStyle.Stroke
+            this.strokeWidth = strokeWidth
+            strokeCap = StrokeCap.Round
+        }
+    return ImageBitmap(width, height).also {
+        Canvas(it).drawPath(path, paint)
+        it.prepareToDraw()
     }
 }
 
