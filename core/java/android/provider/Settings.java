@@ -6947,6 +6947,13 @@ public final class Settings {
         public static final String LOCKSCREEN_CLOCK_TRANSITION = "lockscreen_clock_transition";
 
         /**
+         * Show the cover of the playing media on the lock screen
+         * 0 = off, 1 = full, 2 = blurred, 3 = dots
+         * @hide
+         */
+        public static final String LOCKSCREEN_MEDIA_COVER = "lockscreen_media_cover";
+
+        /**
          * Whether to show power menu on LockScreen
          * @hide
          */
