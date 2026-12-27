@@ -22,4 +22,9 @@
 
     <!-- default clock face description [CHAR LIMIT=NONE]-->
     <string name="clock_default_description">Digital default</string>
+
+    <!-- Name of the Scalar dot matrix lock screen clock -->
+    <string name="clock_dot_name">Scalar</string>
+    <!-- Description of the Scalar dot matrix lock screen clock -->
+    <string name="clock_dot_description">Dot matrix clock</string>
 </resources>

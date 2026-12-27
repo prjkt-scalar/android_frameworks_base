@@ -6891,6 +6891,25 @@ public final class Settings {
         public static final String POWER_LONG_PRESS_SQUEEZE = "power_long_press_squeeze";
 
         /**
+         * Whether the dot lock screen clock moves while music is playing
+         */
+        @Hide
+        public static final String LOCKSCREEN_CLOCK_MUSIC_WAVE = "lockscreen_clock_music_wave";
+
+        /**
+         * Whether a wave runs through the dot lock screen clock when charging starts
+         */
+        @Hide
+        public static final String LOCKSCREEN_CLOCK_CHARGE_WAVE = "lockscreen_clock_charge_wave";
+
+        /**
+         * How the digits of the dot lock screen clock change
+         * 0 = cascade, 1 = ripple, 2 = rain, 3 = none
+         */
+        @Hide
+        public static final String LOCKSCREEN_CLOCK_TRANSITION = "lockscreen_clock_transition";
+
+        /**
          * Whether to show power menu on LockScreen
          */
         @Hide
