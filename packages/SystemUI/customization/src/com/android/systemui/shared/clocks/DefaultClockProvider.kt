@@ -33,6 +33,7 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ClockMetadata
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockPickerConfig
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockProvider
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings
+import com.android.systemui.shared.clocks.controller.DotClockController
 import com.android.systemui.shared.clocks.controller.FlexClockController
 import com.android.systemui.shared.clocks.controller.FlexClockController.Companion.buildPresetGroup
 import com.android.systemui.shared.clocks.controller.FlexClockController.Companion.getDefaultAxes
@@ -40,6 +41,7 @@ import com.android.systemui.shared.clocks.controller.FlexClockController.Compani
 private val TAG = DefaultClockProvider::class.simpleName
 const val DEFAULT_CLOCK_ID = "DEFAULT"
 const val FLEX_CLOCK_ID = "DIGITAL_CLOCK_FLEX"
+const val DOT_CLOCK_ID = "SCALAR_DOT"
 
 /** Provides the default system clock */
 class DefaultClockProvider
@@ -60,6 +62,7 @@ constructor(
         return listOf(
             ClockMetadata(DEFAULT_CLOCK_ID),
             ClockMetadata(FLEX_CLOCK_ID, isDeprecated = true, replacementTarget = DEFAULT_CLOCK_ID),
+            ClockMetadata(DOT_CLOCK_ID),
         )
     }
 
@@ -69,6 +72,20 @@ constructor(
         }
 
         val buffers = messageBuffers ?: ClockMessageBuffers(ClockLogger.DEFAULT_MESSAGE_BUFFER)
+        if (settings.clockId == DOT_CLOCK_ID) {
+            return DotClockController(
+                ClockContextImpl(
+                    ctx,
+                    resources,
+                    settings,
+                    buffers.infraMessageBuffer,
+                    vibrator,
+                    timeKeeperFactory(),
+                    isAnimationEnabled = true,
+                )
+            )
+        }
+
         val fontAxes = getDefaultAxes(settings).merge(settings.axes)
         val clockSettings = settings.copy(axes = ClockAxisStyle(fontAxes))
         val typefaceCache =
@@ -95,6 +112,15 @@ constructor(
     override fun getClockPickerConfig(settings: ClockSettings): ClockPickerConfig {
         if (getClocks().all { it.clockId != settings.clockId }) {
             throw IllegalArgumentException("${settings.clockId} is unsupported by $TAG")
+        }
+
+        if (settings.clockId == DOT_CLOCK_ID) {
+            return ClockPickerConfig(
+                DOT_CLOCK_ID,
+                resources.getString(R.string.clock_dot_name),
+                resources.getString(R.string.clock_dot_description),
+                resources.getDrawable(R.drawable.clock_dot_thumbnail, null),
+            )
         }
 
         val fontAxes = getDefaultAxes(settings).merge(settings.axes)
