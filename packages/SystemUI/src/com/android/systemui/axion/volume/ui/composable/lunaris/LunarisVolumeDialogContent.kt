@@ -174,14 +174,16 @@ private fun LunarisCollapsedPanel(viewModel: AxionVolumeDialogViewModel) {
                     modifier = Modifier.padding(vertical = LunarisPanelPaddingV),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    LunarisSliderColumn(
-                        stream = streamModel,
-                        viewModel = viewModel,
-                        sliderHeight = LunarisSliderHeight,
-                        sliderWidth = LunarisSliderWidth,
-                        iconSize = LunarisIconSize,
-                        showPercentage = true,
-                    )
+                    key(streamModel.streamType) {
+                        LunarisSliderColumn(
+                            stream = streamModel,
+                            viewModel = viewModel,
+                            sliderHeight = LunarisSliderHeight,
+                            sliderWidth = LunarisSliderWidth,
+                            iconSize = LunarisIconSize,
+                            showPercentage = true,
+                        )
+                    }
                 }
             }
         }

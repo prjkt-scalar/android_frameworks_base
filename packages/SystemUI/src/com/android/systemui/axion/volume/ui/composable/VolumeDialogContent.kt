@@ -395,13 +395,15 @@ private fun ActiveStreamSlider(viewModel: AxionVolumeDialogViewModel) {
         ?: uiState.dialogState.volumeStreams.find { it.streamType == AudioManager.STREAM_MUSIC }
 
     if (streamModel != null) {
-        SliderColumn(
-            stream = streamModel,
-            viewModel = viewModel,
-            sliderHeight = SliderHeightTarget,
-            iconSize = SliderIconSize,
-            showPercentage = false
-        )
+        key(streamModel.streamType) {
+            SliderColumn(
+                stream = streamModel,
+                viewModel = viewModel,
+                sliderHeight = SliderHeightTarget,
+                iconSize = SliderIconSize,
+                showPercentage = false
+            )
+        }
     }
 }
 

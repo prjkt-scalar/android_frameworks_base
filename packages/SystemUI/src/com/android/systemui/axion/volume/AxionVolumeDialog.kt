@@ -141,21 +141,6 @@ class AxionVolumeDialog @Inject constructor(
                     volumeStyle = style
                     updateWindowGravity(isLeftSide)
                 }
-                val lifecycleOwner = LocalLifecycleOwner.current
-                
-                DisposableEffect(lifecycleOwner) {
-                    val observer = LifecycleEventObserver { _, event ->
-                        if (event == Lifecycle.Event.ON_START) {
-                            // Dialog is visible
-                        }
-                    }
-                    lifecycleOwner.lifecycle.addObserver(observer)
-                    
-                    onDispose {
-                        lifecycleOwner.lifecycle.removeObserver(observer)
-                    }
-                }
-                
                 MaterialExpressiveTheme(
                     colorScheme = if (isSystemInDarkTheme()) {
                         dynamicDarkColorScheme(LocalContext.current)
