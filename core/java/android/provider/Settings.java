@@ -11698,6 +11698,19 @@ public final class Settings {
         @android.provider.Settings.Readable
         public static final String DUAL_SHADE = "dual_shade";
 
+        /**
+         * Whether the Quick Settings overlay uses the Scalar style
+         */
+        @Hide
+        public static final String QS_SCALAR_STYLE = "qs_scalar_style";
+
+        /**
+         * The overlay that shows the media player while dual shade is on
+         * 0 = both, 1 = quick settings, 2 = notifications
+         */
+        @Hide
+        public static final String QS_MEDIA_PANEL = "qs_media_panel";
+
        /**
          * 1 if it is allowed to remove the primary GAIA account. 0 by default.
          */
