@@ -115,6 +115,9 @@ import com.android.systemui.haptics.slider.SeekableSliderTrackerConfig
 import com.android.systemui.haptics.slider.SliderHapticFeedbackConfig
 import com.android.systemui.haptics.slider.compose.ui.SliderHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.qs.scalar.ui.compose.LocalScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.ScalarSliderTrack
+import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
 import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
 import com.android.systemui.util.policy.PolicyRestriction
@@ -163,6 +166,7 @@ fun BrightnessSlider(
             )
         }
     val colors = SystemUISliderColors.Defaults
+    val isScalarStyle = LocalScalarStyle.current
 
     // The value state is recreated every time gammaValue changes, so we recreate this derivedState
     // We have to use value as that's the value that changes when the user is dragging (gammaValue
@@ -281,6 +285,10 @@ fun BrightnessSlider(
                 },
         interactionSource = interactionSource,
         thumb = {
+            if (isScalarStyle) {
+                Spacer(Modifier.height(ScalarStyle.SliderHeight))
+                return@Slider
+            }
             SliderDefaults.Thumb(
                 interactionSource = interactionSource,
                 enabled = enabled,
@@ -289,6 +297,12 @@ fun BrightnessSlider(
             )
         },
         track = { sliderState ->
+            if (isScalarStyle) {
+                ScalarSliderTrack(fraction = { sliderState.coercedValueAsFraction }) { tint ->
+                    Icon(painter = painter, contentDescription = null, tint = tint)
+                }
+                return@Slider
+            }
             var showIconActive by remember { mutableStateOf(true) }
             val iconActiveAlphaAnimatable = remember {
                 Animatable(
@@ -418,15 +432,20 @@ private fun drawAutoBrightnessButton(
     onIconClick: suspend () -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val isScalarStyle = LocalScalarStyle.current
     val backgroundColor by animateColorAsState(
-        targetValue = if (autoMode) {
+        targetValue = if (autoMode && isScalarStyle) {
+            ScalarStyle.accent
+        } else if (autoMode) {
             MaterialTheme.colorScheme.primary
         } else {
             LocalAndroidColorScheme.current.surfaceEffect1
         }
     )
     val iconTint by animateColorAsState(
-        targetValue = if (autoMode) {
+        targetValue = if (autoMode && isScalarStyle) {
+            ScalarStyle.onAccent
+        } else if (autoMode) {
             MaterialTheme.colorScheme.onPrimary
         } else {
             MaterialTheme.colorScheme.onSurface
@@ -441,7 +460,7 @@ private fun drawAutoBrightnessButton(
     IconButton(
         onClick = { coroutineScope.launch { onIconClick() } },
         modifier = Modifier
-            .size(52.dp)
+            .size(if (isScalarStyle) ScalarStyle.SliderHeight else 52.dp)
             .clip(CircleShape)
             .background(backgroundColor)
     ) {

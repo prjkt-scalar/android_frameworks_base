@@ -104,6 +104,8 @@ import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.TileLabelBlurWidth
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.longPressLabelSettings
 import com.android.systemui.qs.panels.ui.viewmodel.AccessibilityUiState
+import com.android.systemui.qs.scalar.ui.compose.LocalScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
 import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
 import kotlin.math.abs
@@ -418,7 +420,9 @@ object CommonTileDefaults {
     val ActiveTileCornerRadius: Dp
         @Composable
         @ReadOnlyComposable
-        get() = dimensionResource(id = R.dimen.common_tile_default_active_tile_corner_radius)
+        get() =
+            if (LocalScalarStyle.current) ScalarStyle.TileCornerRadius
+            else dimensionResource(id = R.dimen.common_tile_default_active_tile_corner_radius)
 
     val DualTargetEndPadding: Dp
         @Composable
@@ -433,7 +437,9 @@ object CommonTileDefaults {
     val InactiveTileCornerRadius: Dp
         @Composable
         @ReadOnlyComposable
-        get() = dimensionResource(id = R.dimen.common_tile_default_inactive_tile_corner_radius)
+        get() =
+            if (LocalScalarStyle.current) ScalarStyle.TileCornerRadius
+            else dimensionResource(id = R.dimen.common_tile_default_inactive_tile_corner_radius)
 
     /** Dimensions for focus rings with wide corners */
     val TileDetailsEntryWideCornerRadius: Dp
@@ -452,7 +458,9 @@ object CommonTileDefaults {
         @Composable
         @ReadOnlyComposable
         get() =
-            if (DesktopSizing.isEnabled) {
+            if (LocalScalarStyle.current) {
+                ScalarStyle.TileIconSize
+            } else if (DesktopSizing.isEnabled) {
                 smallIconSize
             } else {
                 largeIconSize
@@ -463,7 +471,9 @@ object CommonTileDefaults {
         @Composable
         @ReadOnlyComposable
         get() =
-            if (DesktopSizing.isEnabled) {
+            if (LocalScalarStyle.current) {
+                ScalarStyle.TileIconSize
+            } else if (DesktopSizing.isEnabled) {
                 largeIconSize
             } else {
                 smallIconSize
@@ -477,7 +487,9 @@ object CommonTileDefaults {
     val TileHeight: Dp
         @Composable
         @ReadOnlyComposable
-        get() = dimensionResource(id = R.dimen.common_tile_default_tile_height)
+        get() =
+            if (LocalScalarStyle.current) ScalarStyle.TileHeight
+            else dimensionResource(id = R.dimen.common_tile_default_tile_height)
 
     val ToggleTargetSize: Dp
         @Composable

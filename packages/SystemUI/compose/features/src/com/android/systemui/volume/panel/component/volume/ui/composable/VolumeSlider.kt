@@ -51,6 +51,9 @@ import com.android.systemui.common.shared.colors.SystemUISliderColors
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.haptics.slider.compose.ui.SliderHapticsViewModel
+import com.android.systemui.qs.scalar.ui.compose.LocalScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.ScalarSliderTrack
+import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
 import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
 import com.android.systemui.volume.dialog.sliders.ui.compose.SliderTrack
@@ -78,6 +81,7 @@ fun VolumeSlider(
     dimensions: VolumeSliderDimensions = VolumeSliderDimensions.Defaults,
     materialSliderColors: SliderColors = SystemUISliderColors.Defaults,
 ) {
+    val isScalarStyle = LocalScalarStyle.current
     Column(
         modifier =
             modifier
@@ -118,6 +122,12 @@ fun VolumeSlider(
                             stateDescription = state.a11yStateDescription,
                         ),
                     track = { sliderState ->
+                        if (isScalarStyle) {
+                            ScalarSliderTrack({ sliderState.coercedValueAsFraction }) { tint ->
+                                state.icon?.let { Icon(icon = it, tint = tint) }
+                            }
+                            return@Slider
+                        }
                         SliderTrack(
                             sliderState = sliderState,
                             colors = materialSliderColors,
@@ -167,6 +177,10 @@ fun VolumeSlider(
                         )
                     },
                     thumb = { sliderState, interactionSource ->
+                        if (isScalarStyle) {
+                            Spacer(Modifier.height(ScalarStyle.SliderHeight))
+                            return@Slider
+                        }
                         SliderDefaults.Thumb(
                             sliderState = sliderState,
                             interactionSource = interactionSource,
