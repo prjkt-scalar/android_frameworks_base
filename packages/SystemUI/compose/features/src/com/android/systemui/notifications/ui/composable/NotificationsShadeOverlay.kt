@@ -202,7 +202,7 @@ constructor(
                     stackTopPadding = notificationStackPadding,
                     stackBottomPadding = { notificationStackPadding },
                     aboveNotifications = { modifier ->
-                        if (viewModel.showMedia) {
+                        if (viewModel.showMedia && viewModel.isMediaInOverlay) {
                             Element(
                                 key = Media.Elements.MediaCarousel,
                                 modifier = modifier.padding(horizontal = notificationStackPadding),

@@ -89,7 +89,7 @@ fun ContentScope.ScalarQuickSettingsLayout(
             verticalArrangement = spacedBy(ScalarStyle.Spacing),
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         ) {
-            if (qsContainerViewModel.showMedia) {
+            if (qsContainerViewModel.showMedia && qsContainerViewModel.isMediaInOverlay) {
                 Media(
                     viewModelFactory = qsContainerViewModel.mediaViewModelFactory,
                     presentationStyle = MediaPresentationStyle.Compact,

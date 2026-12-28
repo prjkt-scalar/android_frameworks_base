@@ -66,6 +66,8 @@ constructor(
 
     val isScalarStyle: Boolean by scalarShadeInteractor.isScalarStyle.hydratedStateOf()
 
+    val isMediaInOverlay: Boolean by scalarShadeInteractor.isMediaInQuickSettings.hydratedStateOf()
+
     val isEditing by editModeViewModel.isEditing.hydratedStateOf()
 
     val brightnessSliderViewModel =
