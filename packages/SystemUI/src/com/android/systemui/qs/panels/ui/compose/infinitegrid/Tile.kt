@@ -107,6 +107,8 @@ import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toIconProvider
 import com.android.systemui.qs.panels.ui.viewmodel.toUiState
 import com.android.systemui.qs.pipeline.shared.TileSpec
+import com.android.systemui.qs.scalar.ui.compose.LocalScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
 import com.android.systemui.qs.tileimpl.QSTileImpl
 import com.android.systemui.qs.tunable.qsTileRevealTunableAsState
 import com.android.systemui.res.R
@@ -404,7 +406,10 @@ fun TileContainer(
     Box(
         modifier =
             modifier
-                .height(TileHeight)
+                .height(
+                    if (LocalScalarStyle.current && !iconOnly) ScalarStyle.CapsuleHeight
+                    else TileHeight
+                )
                 .fillMaxWidth()
                 .tileCombinedClickable(
                     onClick = onClick ?: {},
@@ -574,6 +579,34 @@ private object TileDefaults {
             icon = MaterialTheme.colorScheme.onPrimary,
         )
 
+    @Composable
+    @ReadOnlyComposable
+    private fun scalarActiveTileColors(): TileColors =
+        TileColors(
+            background = ScalarStyle.accent,
+            iconBackground = Color.Transparent,
+            label = ScalarStyle.onAccent,
+            secondaryLabel = ScalarStyle.onAccentSecondary,
+            icon = ScalarStyle.onAccent,
+        )
+
+    @Composable
+    @ReadOnlyComposable
+    private fun scalarActiveCapsuleColors(): TileColors =
+        scalarInactiveTileColors()
+            .copy(iconBackground = ScalarStyle.accent, icon = ScalarStyle.onAccent)
+
+    @Composable
+    @ReadOnlyComposable
+    private fun scalarInactiveTileColors(): TileColors =
+        TileColors(
+            background = ScalarStyle.container,
+            iconBackground = ScalarStyle.container,
+            label = MaterialTheme.colorScheme.onSurface,
+            secondaryLabel = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            icon = MaterialTheme.colorScheme.onSurface,
+        )
+
     /** An active tile with dual target only show the active color on the icon */
     @Composable
     @ReadOnlyComposable
@@ -627,7 +660,9 @@ private object TileDefaults {
     fun getColorForState(uiState: TileUiState, iconOnly: Boolean): TileColors {
         return when (uiState.visualState) {
             STATE_ACTIVE -> {
-                if (uiState.handlesToggleClick && !iconOnly) {
+                if (LocalScalarStyle.current) {
+                    if (iconOnly) scalarActiveTileColors() else scalarActiveCapsuleColors()
+                } else if (uiState.handlesToggleClick && !iconOnly) {
                     activeDualTargetTileColors()
                 } else {
                     activeTileColors()
@@ -635,7 +670,9 @@ private object TileDefaults {
             }
 
             STATE_INACTIVE -> {
-                if (uiState.handlesToggleClick && !iconOnly) {
+                if (LocalScalarStyle.current) {
+                    scalarInactiveTileColors()
+                } else if (uiState.handlesToggleClick && !iconOnly) {
                     inactiveDualTargetTileColors()
                 } else {
                     inactiveTileColors()

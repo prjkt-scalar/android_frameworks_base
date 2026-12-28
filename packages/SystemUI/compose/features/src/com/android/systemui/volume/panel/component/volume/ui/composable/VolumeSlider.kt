@@ -53,6 +53,10 @@ import com.android.systemui.common.shared.colors.SystemUISliderColors
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.haptics.slider.compose.ui.SliderHapticsViewModel
+import com.android.systemui.qs.scalar.ui.compose.LocalScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.ScalarSliderTrack
+import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.ScalarVerticalSliderTrack
 import com.android.systemui.res.R
 import com.android.systemui.volume.dialog.sliders.ui.compose.SliderTrack
 import com.android.systemui.volume.haptics.ui.VolumeHapticsConfigsProvider
@@ -78,7 +82,9 @@ fun VolumeSlider(
     showLabel: Boolean = true,
     dimensions: VolumeSliderDimensions = VolumeSliderDimensions.Defaults,
     materialSliderColors: SliderColors = SystemUISliderColors.Defaults,
+    isVertical: Boolean = false,
 ) {
+    val isScalarStyle = LocalScalarStyle.current
     Column(modifier = modifier.animateContentSizeNoClip()) {
         if (showLabel) {
             Text(
@@ -115,7 +121,24 @@ fun VolumeSlider(
                                 contentDescription = state.a11yContentDescription,
                                 stateDescription = state.a11yStateDescription,
                             ),
+                        isVertical = isVertical,
+                        isReverseDirection = isVertical,
                         track = { sliderState ->
+                            if (isVertical) {
+                                ScalarVerticalSliderTrack(
+                                    fraction = { sliderState.coercedValueAsFraction },
+                                    onIconClick = onIconTapped,
+                                ) { tint ->
+                                    state.icon?.let { Icon(icon = it, tint = tint) }
+                                }
+                                return@Slider
+                            }
+                            if (isScalarStyle) {
+                                ScalarSliderTrack({ sliderState.coercedValueAsFraction }) { tint ->
+                                    state.icon?.let { Icon(icon = it, tint = tint) }
+                                }
+                                return@Slider
+                            }
                             SliderTrack(
                                 sliderState = sliderState,
                                 colors = materialSliderColors,
@@ -166,6 +189,14 @@ fun VolumeSlider(
                             )
                         },
                         thumb = { sliderState, interactionSource ->
+                            if (isVertical) {
+                                Spacer(Modifier.fillMaxWidth())
+                                return@Slider
+                            }
+                            if (isScalarStyle) {
+                                Spacer(Modifier.height(ScalarStyle.SliderHeight))
+                                return@Slider
+                            }
                             SliderDefaults.Thumb(
                                 sliderState = sliderState,
                                 interactionSource = interactionSource,
@@ -182,7 +213,9 @@ fun VolumeSlider(
                                         VolumeHapticsConfigsProvider.continuousConfigs(
                                             state.hapticFilter
                                         ),
-                                    orientation = Orientation.Horizontal,
+                                    orientation =
+                                        if (isVertical) Orientation.Vertical
+                                        else Orientation.Horizontal,
                                 )
                             } ?: Haptics.Disabled,
                         modifier =
@@ -195,7 +228,7 @@ fun VolumeSlider(
             button?.invoke(this)
         }
         state.disabledMessage?.let { disabledMessage ->
-            AnimatedVisibility(visible = !state.isEnabled) {
+            AnimatedVisibility(visible = !state.isEnabled && !isVertical) {
                 Row(
                     modifier =
                         Modifier.padding(bottom = 12.dp)

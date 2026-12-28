@@ -51,6 +51,8 @@ import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfig
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.VerticalSlider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -119,6 +121,10 @@ import com.android.systemui.haptics.slider.SeekableSliderTrackerConfig
 import com.android.systemui.haptics.slider.SliderHapticFeedbackConfig
 import com.android.systemui.haptics.slider.compose.ui.SliderHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.qs.scalar.ui.compose.LocalScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.ScalarSliderTrack
+import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.ScalarVerticalSliderTrack
 import com.android.systemui.res.R
 import com.android.systemui.util.policy.PolicyRestriction
 import lineageos.providers.LineageSettings
@@ -145,6 +151,7 @@ fun BrightnessSlider(
     showToast: () -> Unit = {},
     hapticsViewModelFactory: SliderHapticsViewModel.Factory,
     dimensions: BrightnessSliderDimensions = BrightnessSliderDimensions.Default,
+    isVertical: Boolean = false,
 ) {
     var value by remember(gammaValue) { mutableIntStateOf(gammaValue) }
     val animatedValue by
@@ -158,7 +165,7 @@ fun BrightnessSlider(
             hapticsViewModelFactory.create(
                 interactionSource,
                 floatValueRange,
-                Orientation.Horizontal,
+                if (isVertical) Orientation.Vertical else Orientation.Horizontal,
                 SliderHapticFeedbackConfig(
                     maxVelocityToScale = 1f /* slider progress(from 0 to 1) per sec */
                 ),
@@ -219,6 +226,10 @@ fun BrightnessSlider(
         }
     }
 
+    val coroutineScope = rememberCoroutineScope()
+    val isAutoBrightnessShown = hasAutoBrightness && showAutoBrightness
+    val autoPainter = painterResource(R.drawable.ic_qs_brightness_auto_on)
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -235,7 +246,9 @@ fun BrightnessSlider(
                 }
             },
             valueRange = floatValueRange,
-            iconPainterProvider = { painter },
+            iconPainterProvider = {
+                if (isVertical && autoMode && isAutoBrightnessShown) autoPainter else painter
+            },
             enabled = enabled,
             onValueChangeFinished = {
                 if (enabled) {
@@ -248,6 +261,7 @@ fun BrightnessSlider(
             modifier =
                 modifier
                     .weight(1f)
+                    .thenIf(isVertical) { Modifier.height(ScalarStyle.BlockHeight) }
                     .sysuiResTag("slider")
                     .semantics(mergeDescendants = true) {
                         this.text = AnnotatedString(contentDescription)
@@ -265,9 +279,15 @@ fun BrightnessSlider(
             interactionSource = interactionSource,
             dimensions = dimensions,
             colors = colors,
+            isVertical = isVertical,
+            onIconClick = {
+                if (isAutoBrightnessShown) {
+                    coroutineScope.launch { onIconClick() }
+                }
+            },
         )
 
-        if (hasAutoBrightness && showAutoBrightness) {
+        if (isAutoBrightnessShown && !isVertical) {
             Spacer(modifier = Modifier.width(10.dp))
             drawAutoBrightnessButton(autoMode = autoMode, onIconClick = onIconClick)
         }
@@ -306,6 +326,7 @@ fun BrightnessSliderContainer(
     containerColors: ContainerColors,
     dimensions: BrightnessSliderDimensions = BrightnessSliderDimensions.Default,
     drawSliderBackground: Boolean = true,
+    isVertical: Boolean = false,
 ) {
     val gamma = viewModel.currentBrightness.value
     if (gamma == BrightnessSliderViewModel.initialValue.value) { // Ignore initial negative value.
@@ -413,6 +434,7 @@ fun BrightnessSliderContainer(
                     )
                 },
                 dimensions = dimensions,
+                isVertical = isVertical,
             )
         }
     }
@@ -465,7 +487,10 @@ fun BrightnessSliderContent(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     dimensions: BrightnessSliderDimensions = BrightnessSliderDimensions.Default,
     colors: SliderColors = SystemUISliderColors.Defaults,
+    isVertical: Boolean = false,
+    onIconClick: () -> Unit = {},
 ) {
+    val isScalarStyle = LocalScalarStyle.current
     val resolvedPainterProvider: () -> Painter =
         if (iconPainterProvider != null) {
             iconPainterProvider
@@ -496,6 +521,35 @@ fun BrightnessSliderContent(
             }
         }
 
+    if (isVertical) {
+        val sliderState = rememberSliderState(value = value, valueRange = valueRange)
+        sliderState.onValueChange = onValueChange
+        sliderState.onValueChangeFinished = onValueChangeFinished
+        sliderState.value = value
+        VerticalSlider(
+            state = sliderState,
+            enabled = enabled,
+            topToBottom = false,
+            colors = colors,
+            interactionSource = interactionSource,
+            modifier = modifier,
+            thumb = { Spacer(Modifier.fillMaxWidth()) },
+            track = {
+                ScalarVerticalSliderTrack(
+                    fraction = { it.coercedValueAsFraction },
+                    onIconClick = onIconClick,
+                ) { tint ->
+                    Icon(
+                        painter = resolvedPainterProvider(),
+                        contentDescription = null,
+                        tint = tint,
+                    )
+                }
+            },
+        )
+        return
+    }
+
     Slider(
         value = value,
         valueRange = valueRange,
@@ -506,6 +560,10 @@ fun BrightnessSliderContent(
         modifier = modifier,
         interactionSource = interactionSource,
         thumb = {
+            if (isScalarStyle) {
+                Spacer(Modifier.height(ScalarStyle.SliderHeight))
+                return@Slider
+            }
             SliderDefaults.Thumb(
                 interactionSource = interactionSource,
                 enabled = enabled,
@@ -514,6 +572,16 @@ fun BrightnessSliderContent(
             )
         },
         track = { sliderState ->
+            if (isScalarStyle) {
+                ScalarSliderTrack(fraction = { sliderState.coercedValueAsFraction }) { tint ->
+                    Icon(
+                        painter = resolvedPainterProvider(),
+                        contentDescription = null,
+                        tint = tint,
+                    )
+                }
+                return@Slider
+            }
             var showIconActive by remember { mutableStateOf(true) }
             val iconActiveAlphaAnimatable = remember {
                 Animatable(
@@ -612,15 +680,20 @@ private fun drawAutoBrightnessButton(
     onIconClick: suspend () -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val isScalarStyle = LocalScalarStyle.current
     val backgroundColor by animateColorAsState(
-        targetValue = if (autoMode) {
+        targetValue = if (autoMode && isScalarStyle) {
+            ScalarStyle.accent
+        } else if (autoMode) {
             MaterialTheme.colorScheme.primary
         } else {
             LocalAndroidColorScheme.current.surfaceEffect1
         }
     )
     val iconTint by animateColorAsState(
-        targetValue = if (autoMode) {
+        targetValue = if (autoMode && isScalarStyle) {
+            ScalarStyle.onAccent
+        } else if (autoMode) {
             MaterialTheme.colorScheme.onPrimary
         } else {
             MaterialTheme.colorScheme.onSurface
@@ -635,7 +708,7 @@ private fun drawAutoBrightnessButton(
     IconButton(
         onClick = { coroutineScope.launch { onIconClick() } },
         modifier = Modifier
-            .size(52.dp)
+            .size(if (isScalarStyle) ScalarStyle.SliderHeight else 52.dp)
             .clip(CircleShape)
             .background(backgroundColor)
     ) {

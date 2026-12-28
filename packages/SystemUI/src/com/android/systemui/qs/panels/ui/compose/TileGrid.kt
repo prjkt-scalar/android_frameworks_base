@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.android.compose.animation.scene.ContentScope
 import com.android.systemui.qs.panels.ui.viewmodel.TileGridViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 
 /**
  * Displays a grid of tiles with an optional reveal animation.
@@ -32,8 +33,8 @@ fun ContentScope.TileGrid(
     modifier: Modifier = Modifier,
     listening: () -> Boolean = { true },
     enableRevealEffect: Boolean = false,
+    tiles: List<TileViewModel> = viewModel.tileViewModels,
 ) {
-    val tiles = viewModel.tileViewModels
     with(viewModel.gridLayout) {
         TileGrid(
             tiles = tiles,

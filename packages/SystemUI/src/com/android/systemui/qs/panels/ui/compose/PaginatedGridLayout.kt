@@ -57,12 +57,17 @@ import com.android.systemui.qs.panels.dagger.PaginatedBaseLayoutType
 import com.android.systemui.qs.panels.shared.model.LogPagerState
 import com.android.systemui.qs.panels.shared.model.QSPagerLog
 import com.android.systemui.qs.panels.shared.model.QSPagerTableLog
+import com.android.systemui.qs.panels.ui.compose.Dimensions.CompactFooterHeight
 import com.android.systemui.qs.panels.ui.compose.Dimensions.FooterHeight
 import com.android.systemui.qs.panels.ui.compose.Dimensions.InterPageSpacing
 import com.android.systemui.qs.panels.ui.compose.toolbar.EditModeButton
 import com.android.systemui.qs.panels.ui.viewmodel.PaginatedGridViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.EditModeButtonViewModel
+import com.android.systemui.qs.scalar.ui.compose.LocalScalarCapsules
+import com.android.systemui.qs.scalar.ui.compose.LocalScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.isScalarHeaderShown
 import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import javax.inject.Inject
@@ -83,6 +88,11 @@ constructor(
         listening: () -> Boolean,
         enableRevealEffect: Boolean,
     ) {
+        if (LocalScalarCapsules.current) {
+            with(delegateGridLayout) { TileGrid(tiles, modifier, listening, enableRevealEffect) }
+            return
+        }
+        val isScalarStyle = LocalScalarStyle.current
         val viewModel =
             rememberViewModel(traceName = "PaginatedGridLayout-TileGrid") {
                 viewModelFactory.create()
@@ -92,7 +102,9 @@ constructor(
                 delegateGridLayout.viewModelFactory.create()
             }
 
-        val rows = integerResource(R.integer.quick_settings_paginated_grid_num_rows)
+        val rows =
+            if (isScalarStyle) ScalarStyle.GridRows
+            else integerResource(R.integer.quick_settings_paginated_grid_num_rows)
         val pages =
             remember(tiles, rows, *delegateGridViewModel.pageKeys) {
                 delegateGridViewModel.splitIntoPages(tiles, rows)
@@ -179,6 +191,7 @@ constructor(
                 showArrowsInPager = viewModel.showArrowsInPagerDots,
                 editButtonViewModelFactory = viewModel.editModeButtonViewModelFactory,
                 isVisible = { listening() && layoutState.isIdle() },
+                showEditButton = !isScalarHeaderShown(),
             )
         }
     }
@@ -186,6 +199,7 @@ constructor(
 
 private object Dimensions {
     val FooterHeight = 48.dp
+    val CompactFooterHeight = 28.dp
     val InterPageSpacing = 16.dp
 }
 
@@ -196,6 +210,7 @@ private fun ContentScope.FooterBar(
     showArrowsInPager: Boolean,
     editButtonViewModelFactory: EditModeButtonViewModel.Factory,
     isVisible: () -> Boolean = { true },
+    showEditButton: Boolean = true,
 ) {
     val editButtonViewModel =
         rememberViewModel(traceName = "PaginatedGridLayout-editButtonViewModel") {
@@ -211,7 +226,9 @@ private fun ContentScope.FooterBar(
     // * On the end side, we place the edit mode button, with the same constraints as for
     //   BuildNumber (but it will usually fit, as it's just a square button).
     Row(
-        modifier = Modifier.requiredHeight(FooterHeight).fillMaxWidth(),
+        modifier =
+            Modifier.requiredHeight(if (showEditButton) FooterHeight else CompactFooterHeight)
+                .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = spacedBy(8.dp),
     ) {
@@ -229,7 +246,9 @@ private fun ContentScope.FooterBar(
         )
         Row(Modifier.weight(1f)) {
             Spacer(modifier = Modifier.weight(1f))
-            EditModeButton(viewModel = editButtonViewModel, isVisible = isVisible())
+            if (showEditButton) {
+                EditModeButton(viewModel = editButtonViewModel, isVisible = isVisible())
+            }
         }
     }
 }

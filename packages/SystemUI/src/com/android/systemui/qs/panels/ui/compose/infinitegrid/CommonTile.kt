@@ -31,6 +31,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,12 +40,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
@@ -71,6 +74,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -103,6 +107,9 @@ import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.TileLabelBlurWidth
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.longPressLabelSettings
 import com.android.systemui.qs.panels.ui.viewmodel.AccessibilityUiState
+import com.android.systemui.qs.scalar.ui.compose.LocalScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.scalarCardDensity
 import com.android.systemui.res.R
 import platform.test.motion.compose.values.MotionTestValueKey
 import platform.test.motion.compose.values.motionTestValues
@@ -129,9 +136,11 @@ fun LargeTileContent(
     onLongClick: (() -> Unit)? = null,
 ) {
     val isDualTarget = toggleClick != null
+    val isScalarStyle = LocalScalarStyle.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = tileHorizontalArrangement(),
+        horizontalArrangement =
+            if (isScalarStyle) spacedBy(ScalarStyle.CapsulePadding) else tileHorizontalArrangement(),
         modifier = modifier,
     ) {
         // Icon
@@ -144,40 +153,44 @@ fun LargeTileContent(
         val currentOnLongClick by rememberUpdatedState(onLongClick)
         Box(
             modifier =
-                Modifier.size(CommonTileDefaults.ToggleTargetSize).thenIf(isDualTarget) {
-                    Modifier.clip(iconShape)
-                        .drawBehind { drawRect(animatedBackgroundColor) }
-                        // apply the squish effect after the bg is drawn
-                        .verticalSquish(squishiness)
-                        .combinedClickable(
-                            onClick = toggleClick!!,
-                            onLongClick = onLongClick,
-                            onLongClickLabel = longPressLabel,
-                            hapticFeedbackEnabled = false, // Haptics handled separately
-                            interactionSource = interactionSource,
-                            indication = ripple(focusRingShape = iconShape),
-                        )
-                        .thenIf(Flags.qsInterceptMouseClicks()) {
-                            Modifier.pointerInput(Unit) {
-                                handleMouseClick(
-                                    onPrimaryClick = { currentToggleClick?.invoke() },
-                                    onSecondaryClick = { currentOnLongClick?.invoke() },
-                                )
-                            }
-                        }
-                        .thenIf(accessibilityUiState != null) {
-                            Modifier.semantics {
-                                    accessibilityUiState as AccessibilityUiState
-                                    contentDescription = accessibilityUiState.contentDescription
-                                    stateDescription = accessibilityUiState.stateDescription
-                                    accessibilityUiState.toggleableState?.let {
-                                        toggleableState = it
-                                    }
-                                    role = Role.Switch
+                Modifier.size(CommonTileDefaults.ToggleTargetSize)
+                    .thenIf(isScalarStyle && !isDualTarget) {
+                        Modifier.clip(CircleShape).drawBehind { drawRect(animatedBackgroundColor) }
+                    }
+                    .thenIf(isDualTarget) {
+                        Modifier.clip(iconShape)
+                            .drawBehind { drawRect(animatedBackgroundColor) }
+                            // apply the squish effect after the bg is drawn
+                            .verticalSquish(squishiness)
+                            .combinedClickable(
+                                onClick = toggleClick!!,
+                                onLongClick = onLongClick,
+                                onLongClickLabel = longPressLabel,
+                                hapticFeedbackEnabled = false, // Haptics handled separately
+                                interactionSource = interactionSource,
+                                indication = ripple(focusRingShape = iconShape),
+                            )
+                            .thenIf(Flags.qsInterceptMouseClicks()) {
+                                Modifier.pointerInput(Unit) {
+                                    handleMouseClick(
+                                        onPrimaryClick = { currentToggleClick?.invoke() },
+                                        onSecondaryClick = { currentOnLongClick?.invoke() },
+                                    )
                                 }
-                                .sysuiResTag(TEST_TAG_TOGGLE)
-                        }
-                },
+                            }
+                            .thenIf(accessibilityUiState != null) {
+                                Modifier.semantics {
+                                        accessibilityUiState as AccessibilityUiState
+                                        contentDescription = accessibilityUiState.contentDescription
+                                        stateDescription = accessibilityUiState.stateDescription
+                                        accessibilityUiState.toggleableState?.let {
+                                            toggleableState = it
+                                        }
+                                        role = Role.Switch
+                                    }
+                                    .sysuiResTag(TEST_TAG_TOGGLE)
+                            }
+                    },
             contentAlignment = Alignment.Center,
         ) {
             SmallTileContent(
@@ -188,14 +201,18 @@ fun LargeTileContent(
         }
 
         // Labels
-        LargeTileLabels(
-            label = label,
-            secondaryLabel = secondaryLabel,
-            colors = colors,
-            accessibilityUiState = accessibilityUiState,
-            isVisible = isVisible,
-            modifier = Modifier.weight(1f).bounceScale(TransformOrigin(0f, .5f), textScale),
-        )
+        CompositionLocalProvider(
+            LocalDensity provides if (isScalarStyle) scalarCardDensity() else LocalDensity.current
+        ) {
+            LargeTileLabels(
+                label = label,
+                secondaryLabel = secondaryLabel,
+                colors = colors,
+                accessibilityUiState = accessibilityUiState,
+                isVisible = isVisible,
+                modifier = Modifier.weight(1f).bounceScale(TransformOrigin(0f, .5f), textScale),
+            )
+        }
 
         if (sideDrawable != null) {
             Image(
@@ -397,7 +414,9 @@ object CommonTileDefaults {
     val ActiveTileCornerRadius: Dp
         @Composable
         @ReadOnlyComposable
-        get() = dimensionResource(id = R.dimen.common_tile_default_active_tile_corner_radius)
+        get() =
+            if (LocalScalarStyle.current) ScalarStyle.TileCornerRadius
+            else dimensionResource(id = R.dimen.common_tile_default_active_tile_corner_radius)
 
     val DualTargetEndPadding: Dp
         @Composable
@@ -412,7 +431,9 @@ object CommonTileDefaults {
     val InactiveTileCornerRadius: Dp
         @Composable
         @ReadOnlyComposable
-        get() = dimensionResource(id = R.dimen.common_tile_default_inactive_tile_corner_radius)
+        get() =
+            if (LocalScalarStyle.current) ScalarStyle.TileCornerRadius
+            else dimensionResource(id = R.dimen.common_tile_default_inactive_tile_corner_radius)
 
     /** Dimensions for focus rings with wide corners */
     val TileDetailsEntryWideCornerRadius: Dp
@@ -431,7 +452,9 @@ object CommonTileDefaults {
         @Composable
         @ReadOnlyComposable
         get() =
-            if (DesktopSizing.isEnabled) {
+            if (LocalScalarStyle.current) {
+                ScalarStyle.TileIconSize
+            } else if (DesktopSizing.isEnabled) {
                 smallIconSize
             } else {
                 largeIconSize
@@ -442,7 +465,9 @@ object CommonTileDefaults {
         @Composable
         @ReadOnlyComposable
         get() =
-            if (DesktopSizing.isEnabled) {
+            if (LocalScalarStyle.current) {
+                ScalarStyle.TileIconSize
+            } else if (DesktopSizing.isEnabled) {
                 largeIconSize
             } else {
                 smallIconSize
@@ -451,17 +476,23 @@ object CommonTileDefaults {
     val StartPadding: Dp
         @Composable
         @ReadOnlyComposable
-        get() = dimensionResource(id = R.dimen.common_tile_default_start_padding)
+        get() =
+            if (LocalScalarStyle.current) ScalarStyle.CapsulePadding
+            else dimensionResource(id = R.dimen.common_tile_default_start_padding)
 
     val TileHeight: Dp
         @Composable
         @ReadOnlyComposable
-        get() = dimensionResource(id = R.dimen.common_tile_default_tile_height)
+        get() =
+            if (LocalScalarStyle.current) ScalarStyle.TileSize
+            else dimensionResource(id = R.dimen.common_tile_default_tile_height)
 
     val ToggleTargetSize: Dp
         @Composable
         @ReadOnlyComposable
-        get() = dimensionResource(id = R.dimen.common_tile_default_toggle_target_size)
+        get() =
+            if (LocalScalarStyle.current) ScalarStyle.CapsuleIconSize
+            else dimensionResource(id = R.dimen.common_tile_default_toggle_target_size)
 
     val SideIconWidth = 32.dp
     val SideIconHeight = 20.dp
