@@ -26,6 +26,7 @@ import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
 import com.android.systemui.media.remedia.ui.viewmodel.factory.mediaViewModelFactory
 import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlayContentViewModel
+import com.android.systemui.qs.scalar.domain.interactor.scalarShadeInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
@@ -51,6 +52,7 @@ val Kosmos.notificationsShadeOverlayContentViewModelFactory:
                 mediaCarouselInteractor = mediaCarouselInteractor,
                 clockInteractor = clockInteractor,
                 blurConfig = blurConfig,
+                scalarShadeInteractor = scalarShadeInteractor,
                 windowRootViewBlurInteractor = windowRootViewBlurInteractor,
                 desktopInteractor = desktopInteractor,
                 mediaViewModelFactory = mediaViewModelFactory,

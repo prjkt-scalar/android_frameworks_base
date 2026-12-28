@@ -257,7 +257,7 @@ constructor(
                     shouldDrawScrimBackground = false,
                     modifier = Modifier.fillMaxWidth(),
                     scrollableContent = {
-                        if (viewModel.showMedia) {
+                        if (viewModel.showMedia && viewModel.isMediaInOverlay) {
                             val mediaModifier =
                                 Modifier.padding(bottom = notificationStackPadding)
                                     .padding(

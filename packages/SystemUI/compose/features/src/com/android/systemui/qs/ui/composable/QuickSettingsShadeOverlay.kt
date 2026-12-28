@@ -511,7 +511,7 @@ private fun ContentScope.QuickSettingsLayout(
 
         QuickSettingsLayoutContent(
             buildNumberViewModelFactory = buildNumberViewModelFactory,
-            showMedia = qsContainerViewModel.showMedia,
+            showMedia = qsContainerViewModel.showMedia && qsContainerViewModel.isMediaInOverlay,
             isBrightnessAtBottom =
                 qsContainerViewModel.isBrightnessSliderVisible &&
                     qsContainerViewModel.isBrightnessSliderAtBottom,

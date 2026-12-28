@@ -31,6 +31,7 @@ import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarou
 import com.android.systemui.media.remedia.ui.compose.MediaUiBehavior
 import com.android.systemui.media.remedia.ui.viewmodel.MediaCarouselVisibility
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
+import com.android.systemui.qs.scalar.domain.interactor.ScalarShadeInteractor
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.domain.interactor.SceneInteractor.HideOverlayCommand.HideSome
@@ -81,6 +82,7 @@ constructor(
     private val shadeModeInteractor: ShadeModeInteractor,
     private val mediaCarouselInteractor: MediaCarouselInteractor,
     private val clockInteractor: ClockInteractor,
+    scalarShadeInteractor: ScalarShadeInteractor,
     val mediaViewModelFactory: MediaViewModel.Factory,
     private val blurConfig: BlurConfig,
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
@@ -103,6 +105,8 @@ constructor(
         } else {
             mutableStateOf(true)
         }
+
+    val isMediaInOverlay: Boolean by scalarShadeInteractor.isMediaInNotifications.hydratedStateOf()
 
     val showMedia: Boolean by
         shadeStatusBarComponentsInteractor.disableFlags

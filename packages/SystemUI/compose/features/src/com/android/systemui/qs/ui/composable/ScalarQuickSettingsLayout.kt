@@ -75,7 +75,7 @@ fun ContentScope.ScalarQuickSettingsLayout(
         ) {
             ScalarPanel(
                 viewModel = qsContainerViewModel,
-                showMedia = true,
+                showMedia = qsContainerViewModel.isMediaInOverlay,
                 mirrorColor = OverlayPanel.Colors.panelBackground(isTransparencyEnabled),
             )
 

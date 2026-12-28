@@ -86,6 +86,8 @@ constructor(
 
     val isScalarStyle: Boolean by scalarShadeInteractor.isScalarStyle.hydratedStateOf()
 
+    val isMediaInOverlay: Boolean by scalarShadeInteractor.isMediaInQuickSettings.hydratedStateOf()
+
     private val isBrightnessSliderEnabled by
         brightnessSliderSettingsRepository.visibility
             .map { it != BrightnessSliderVisibility.HIDDEN }
