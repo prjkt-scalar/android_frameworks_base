@@ -33,6 +33,7 @@ import android.os.UserHandle
 import android.telephony.TelephonyManager
 import lineageos.providers.LineageSettings
 import com.android.systemui.axion.volume.domain.model.AxionAppVolumeModel
+import com.android.systemui.axion.volume.dagger.AxionVolumeDialogScope
 import com.android.systemui.axion.volume.dagger.AxionVolumeScope
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.dagger.qualifiers.Application
@@ -40,6 +41,7 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.plugins.VolumeDialogController
 import com.android.systemui.volume.VolumeDialogControllerImpl
 import javax.inject.Inject
+import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.*
@@ -80,6 +82,7 @@ class AxionVolumeRepositoryImpl @Inject constructor(
     private val broadcastDispatcher: BroadcastDispatcher,
     private val packageManager: PackageManager,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
+    @AxionVolumeDialogScope private val scope: CoroutineScope,
     private val controller: VolumeDialogController,
     private val bluetoothRepository: BluetoothRepository,
 ) : AxionVolumeRepository {
@@ -130,7 +133,7 @@ class AxionVolumeRepositoryImpl @Inject constructor(
             controller.removeCallback(callback)
         }
     }.stateIn(
-        scope = CoroutineScope(backgroundDispatcher),
+        scope = scope,
         started = SharingStarted.Eagerly,
         initialValue = null
     )
@@ -363,7 +366,7 @@ class AxionVolumeRepositoryImpl @Inject constructor(
     override fun setVolume(streamType: Int, level: Float, flags: Int) {
         val max = getMaxVolume(streamType)
         val min = getMinVolume(streamType)
-        val volume = (min + (level * (max - min))).toInt().coerceIn(min, max)
+        val volume = (min + level * (max - min)).roundToInt().coerceIn(min, max)
         
         if (streamType >= VolumeDialogControllerImpl.DYNAMIC_STREAM_REMOTE_START_INDEX ||
             streamType == VolumeDialogControllerImpl.DYNAMIC_STREAM_BROADCAST) {
