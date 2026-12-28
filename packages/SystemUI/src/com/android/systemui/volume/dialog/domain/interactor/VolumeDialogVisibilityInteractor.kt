@@ -72,6 +72,7 @@ constructor(
     private val controller: VolumeDialogController,
     private val secureSettingsRepository: SecureSettingsRepository,
     private val shadeInteractor: ShadeInteractor,
+    private val volumeStyleInteractor: VolumeStyleInteractor,
     expandedAudioTileDetailsFeatureInteractor: ExpandedAudioTileDetailsFeatureInteractor,
 ) {
 
@@ -97,6 +98,10 @@ constructor(
             )
             .mapNotNull { event ->
                 val visibilityModel = event.toVisibilityModel()
+
+                if (visibilityModel is Visible && !volumeStyleInteractor.isStockStyle.value) {
+                    return@mapNotNull null
+                }
 
                 // If volume slider in QS is not supposed to be shown, or if the event doesn't map
                 // to a Visible state, then we don't need to check for QS visibility.
