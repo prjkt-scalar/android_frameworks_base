@@ -26,10 +26,14 @@ import com.android.systemui.notifications.ui.viewmodel.notificationScrimViewMode
 import com.android.systemui.qs.panels.data.repository.qsBrightnessSliderSettingsRepository
 import com.android.systemui.qs.panels.ui.viewmodel.detailsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.editModeViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.iconTilesViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.mediaInRowInLandscapeViewModelFactory
 import com.android.systemui.qs.panels.ui.viewmodel.qsShadeComponentsViewModelFactory
 import com.android.systemui.qs.panels.ui.viewmodel.tileGridViewModelFactory
+import com.android.systemui.qs.panels.ui.viewmodel.toolbar.toolbarViewModelFactory
+import com.android.systemui.qs.scalar.domain.interactor.scalarShadeInteractor
 import com.android.systemui.shade.ui.viewmodel.shadeHeaderViewModelFactory
+import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.audioStreamSliderViewModelFactory
 
 val Kosmos.quickSettingsContainerViewModelFactory by
     Kosmos.Fixture {
@@ -48,6 +52,10 @@ val Kosmos.quickSettingsContainerViewModelFactory by
                     mediaViewModelFactory = mediaViewModelFactory,
                     mediaInRowInLandscapeViewModelFactory = mediaInRowInLandscapeViewModelFactory,
                     shadeDisplayTypeRepository = shadeDisplayTypeRepository,
+                    scalarShadeInteractor = scalarShadeInteractor,
+                    iconTilesViewModel = iconTilesViewModel,
+                    toolbarViewModelFactory = toolbarViewModelFactory,
+                    volumeSliderViewModelFactory = audioStreamSliderViewModelFactory,
                     shadeComponentsViewModelFactory = qsShadeComponentsViewModelFactory,
                     scrimViewModel = notificationScrimViewModel,
                     desktopInteractor = desktopInteractor,

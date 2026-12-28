@@ -34,6 +34,8 @@ object QuickSettings {
         val GridAnchor = ElementKey("QuickSettingsGridAnchor")
         val FooterActions = ElementKey("QuickSettingsFooterActions")
         val BrightnessSlider = ElementKey("BrightnessSlider")
+        val ScalarMedia = ElementKey("ScalarMedia")
+        val ScalarSliders = ElementKey("ScalarSliders")
 
         fun TileSpec.toElementKey(enableRevealEffect: Boolean) =
             ElementKey(

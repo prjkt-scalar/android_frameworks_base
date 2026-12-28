@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,11 +65,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -159,6 +162,7 @@ object ShadeHeader {
         val PrivacyChip = ElementKey("PrivacyChip", contentPicker = LowestZIndexContentPicker)
         val Clock = ElementKey("ShadeHeaderClock", contentPicker = createShadeContentPicker())
         val ShadeCarrierGroup = ElementKey("ShadeCarrierGroup")
+        val ScalarContent = ElementKey("ShadeHeaderScalarContent")
         val AgentIcon = ElementKey("ShadeAgentIcon", contentPicker = createShadeContentPicker())
     }
 
@@ -558,6 +562,7 @@ fun ContentScope.OverlayShadeHeader(
     quickSettingsHighlight: ChipHighlightModel,
     showClock: Boolean,
     modifier: Modifier = Modifier,
+    showDate: Boolean = true,
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val minPadding = ShadeHeader.Dimensions.MinHorizontalPadding
@@ -586,6 +591,7 @@ fun ContentScope.OverlayShadeHeader(
         modifier = modifier,
         startContent = {
             Box(modifier = Modifier.layoutId(ShadeHeader.LayoutId.StartContent)) {
+                if (!showClock && !showDate) return@Box
                 ShadeHighlightChip(
                     backgroundColor = notificationsHighlight.backgroundColor,
                     hoverBackgroundColor = notificationsHighlight.hoverBackgroundColor,
@@ -671,6 +677,123 @@ fun ContentScope.OverlayShadeHeader(
         },
     )
 }
+
+@Composable
+fun ContentScope.ScalarShadeHeader(
+    viewModel: ShadeHeaderViewModel,
+    modifier: Modifier = Modifier,
+    buttons: @Composable () -> Unit,
+) {
+    val useExpandedFormat by remember { derivedStateOf { shouldUseExpandedFormat(layoutState) } }
+    val textColor = ShadeHeader.Colors.textColor
+    val statusBarHeight = with(LocalDensity.current) { viewModel.statusBarHeightPx.toDp() }
+
+    Column(modifier = modifier.sysuiResTag(ShadeHeader.TestTags.Root)) {
+        Box(Modifier.fillMaxWidth().height(statusBarHeight)) {
+            if (viewModel.isPrivacyChipVisible) {
+                PrivacyChip(
+                    privacyList = viewModel.privacyItems,
+                    onClick = viewModel::onPrivacyChipClicked,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier =
+                        Modifier.element(ShadeHeader.Elements.ExpandedContent)
+                            .align(Alignment.CenterEnd),
+                ) {
+                    StatusIcons(
+                        viewModel = viewModel,
+                        systemStatusIconBlocklistInteractor =
+                            viewModel.expandedShadeHeaderStatusIconBlocklistInteractor,
+                        useExpandedFormat = useExpandedFormat,
+                        foregroundColor = textColor.toArgb(),
+                        backgroundColor = ShadeHeader.Colors.inverseTextColor.toArgb(),
+                        modifier = Modifier.padding(end = 3.dp).weight(1f, fill = false),
+                    )
+                    BatteryInfo(
+                        viewModel = viewModel,
+                        showIcon = true,
+                        useExpandedFormat = true,
+                        textColor = textColor,
+                        onClick = viewModel::onBatteryClicked,
+                    )
+                }
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        ) {
+            ScaledClock(viewModel, textColor, viewModel::onClockClicked)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f).element(ShadeHeader.Elements.ScalarContent),
+            ) {
+                VariableDayDate(
+                    longerDateText = viewModel.clockViewModel.dateTexts.longerDateText,
+                    shorterDateText = viewModel.clockViewModel.dateTexts.shorterDateText,
+                    textColor = textColor.copy(alpha = 0.7f),
+                    modifier = Modifier.weight(1f),
+                )
+                buttons()
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContentScope.ScaledClock(
+    viewModel: ShadeHeaderViewModel,
+    textColor: Color,
+    onClick: (() -> Unit)? = null,
+) {
+    Box(
+        Modifier.layout { measurable, _ ->
+            val placeable = measurable.measure(Constraints())
+            val height = (placeable.height * OverlayClockScale).roundToInt()
+            layout((placeable.width * OverlayClockScale).roundToInt(), height) {
+                placeable.placeRelative(0, (height - placeable.height) / 2)
+            }
+        }
+    ) {
+        Clock(
+            viewModel = viewModel,
+            onClick = onClick,
+            scale = OverlayClockScale,
+            textColor = textColor,
+        )
+    }
+}
+
+@Composable
+fun ContentScope.QuickSettingsOverlayClock(
+    viewModel: ShadeHeaderViewModel,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = viewModel::onNotificationsChipClicked),
+    ) {
+        ScaledClock(viewModel, MaterialTheme.colorScheme.onSurface)
+        VariableDayDate(
+            longerDateText = viewModel.clockViewModel.dateTexts.longerDateText,
+            shorterDateText = viewModel.clockViewModel.dateTexts.shorterDateText,
+            textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+private const val OverlayClockScale = 2.1f
 
 /** The header that appears at the top of the Quick Settings shade overlay. */
 @Composable

@@ -76,6 +76,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.TextFeedbackContentViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TextFeedbackViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.PowerMenuToggleButtonUiState
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
+import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
 import com.android.systemui.res.R
 
 @Composable
@@ -136,6 +137,45 @@ fun Toolbar(
 }
 
 @Composable
+fun ScalarToolbar(
+    viewModel: ToolbarViewModel,
+    isFullyVisible: () -> Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val buttonModifier = Modifier.size(ScalarStyle.HeaderButtonSize)
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SecurityInfo(viewModel = viewModel.securityInfoViewModel, showCollapsed = true)
+        IconButton(
+            model = viewModel.userSwitcherViewModel,
+            modifier = buttonModifier.sysuiResTag("multi_user_switch"),
+            iconColor = Color.Unspecified,
+        )
+        val editModeButtonViewModel =
+            rememberViewModel("ScalarToolbar") { viewModel.editModeButtonViewModelFactory.create() }
+        val background = ScalarStyle.container
+        EditModeButton(
+            editModeButtonViewModel,
+            buttonModifier.background(background, CircleShape),
+            isVisible = isFullyVisible(),
+            icon = painterResource(R.drawable.ic_edit),
+            iconSize = ScalarStyle.HeaderIconSize,
+        )
+        IconButton(
+            model = viewModel.settingsButtonViewModel,
+            modifier =
+                buttonModifier
+                    .background(background, CircleShape)
+                    .sysuiResTag("settings_button_container"),
+            iconSize = ScalarStyle.HeaderIconSize,
+        )
+    }
+}
+
+@Composable
 private fun SharedTransitionScope.StandardToolbarLayout(
     animatedContentScope: AnimatedContentScope,
     viewModel: ToolbarViewModel,
@@ -187,6 +227,7 @@ private fun IconButton(
     modifier: Modifier = Modifier,
     iconColor: Color = MaterialTheme.colorScheme.onSurface,
     useIconColorProtection: Boolean = false,
+    iconSize: Dp = IconButtonDimensions.IconSize,
 ) {
     if (model == null) {
         return
@@ -230,7 +271,7 @@ private fun IconButton(
         ) {
             ToolbarIcon(
                 icon = model.icon,
-                modifier = Modifier.size(IconButtonDimensions.IconSize),
+                modifier = Modifier.size(iconSize),
                 tint = iconColor,
             )
         }

@@ -44,6 +44,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -135,6 +136,8 @@ import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.qs.panels.ui.compose.EditMode
 import com.android.systemui.qs.panels.ui.compose.QuickQuickSettings
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
+import com.android.systemui.qs.scalar.ui.compose.LocalScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickSettings
 import com.android.systemui.qs.ui.composable.QuickSettingsContent
@@ -435,7 +438,9 @@ private fun ContentScope.SingleShade(
             mediaAndQqsHeader = {
                 val qqsLayoutPaddingBottom = 16.dp
                 val qqsHorizontalMargin =
-                    startMargin + dimensionResource(id = R.dimen.qs_horizontal_margin)
+                    startMargin +
+                        if (viewModel.isScalarStyle && !mediaInRow) ScalarStyle.HorizontalPadding
+                        else dimensionResource(id = R.dimen.qs_horizontal_margin)
                 val drawMediaInContainer by
                     remember(layoutState, notificationsPlaceholderViewModel) {
                         derivedStateOf {
@@ -515,14 +520,19 @@ private fun ContentScope.SingleShade(
                                             Modifier
                                         }
 
-                                    QuickQuickSettings(
-                                        qqsViewModel,
-                                        listening = { listening },
-                                        modifier =
-                                            Modifier.sysuiResTag("quick_qs_panel")
-                                                .then(revealModifier),
-                                        enableRevealEffect = enableRevealEffect,
-                                    )
+                                    CompositionLocalProvider(
+                                        LocalScalarStyle provides
+                                            (viewModel.isScalarStyle && !mediaInRow)
+                                    ) {
+                                        QuickQuickSettings(
+                                            qqsViewModel,
+                                            listening = { listening },
+                                            modifier =
+                                                Modifier.sysuiResTag("quick_qs_panel")
+                                                    .then(revealModifier),
+                                            enableRevealEffect = enableRevealEffect,
+                                        )
+                                    }
                                 }
                             }
                         },

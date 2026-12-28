@@ -47,6 +47,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.derivedStateOf
@@ -116,6 +117,7 @@ import com.android.systemui.qs.panels.ui.compose.TileGrid
 import com.android.systemui.qs.panels.ui.compose.toolbar.Toolbar
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
+import com.android.systemui.qs.scalar.ui.compose.LocalScalarStyle
 import com.android.systemui.qs.tiles.dialog.AudioDetailsViewModel
 import com.android.systemui.qs.ui.composable.QuickSettingsShade.systemGestureExclusionInShade
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
@@ -188,6 +190,8 @@ constructor(
                 notificationsPlaceholderViewModelFactory.create(Overlays.QuickSettingsShade)
             }
 
+        val isScalarStyle = quickSettingsContainerViewModel.isScalarStyle
+
         val showBrightnessMirror =
             quickSettingsContainerViewModel.brightnessSliderViewModel.showMirror
         val contentAlphaFromBrightnessMirror by
@@ -253,7 +257,8 @@ constructor(
                             viewModel = headerViewModel,
                             notificationsHighlight = headerViewModel.inactiveChipHighlight,
                             quickSettingsHighlight = ChipHighlightModel.Strong,
-                            showClock = true,
+                            showClock = !isScalarStyle,
+                            showDate = !isScalarStyle || !ShadeDimens.IsFullWidth,
                             modifier = Modifier.element(QuickSettingsShade.Elements.StatusBar),
                         )
                     }
@@ -418,6 +423,19 @@ private fun ContentScope.QuickSettingsContainer(
             }
 
             ShadeBodyState.Default -> {
+                if (containerViewModel.isScalarStyle) {
+                    CompositionLocalProvider(LocalScalarStyle provides true) {
+                        ScalarQuickSettingsLayout(
+                            qsContainerViewModel = containerViewModel,
+                            toolbarViewModelFactory = contentViewModel.toolbarViewModelFactory,
+                            buildNumberViewModelFactory =
+                                contentViewModel.buildNumberViewModelFactory,
+                            isTransparencyEnabled = contentViewModel.isTransparencyEnabled,
+                            modifier = Modifier.sysuiResTag("quick_settings_panel"),
+                        )
+                    }
+                    return@AnimatedContent
+                }
                 QuickSettingsLayout(
                     qsContainerViewModel = containerViewModel,
                     contentViewModel = contentViewModel,

@@ -38,6 +38,8 @@ fun TransitionBuilder.shadeToQuickSettingsTransition(
     fractionRange(start = 0.43f, end = 1f - SHARED_TILE_PICKER_THRESHOLD) {
         if (TileRevealFlag.isEnabledInSingleShade) {
             fade(Elements.BrightnessSlider)
+            fade(Elements.ScalarMedia)
+            fade(Elements.ScalarSliders)
             fade(QsTileElementNoRevealMatcher)
         } else {
             fade(Elements.QuickSettingsContent)
@@ -72,6 +74,7 @@ fun TransitionBuilder.shadeToQuickSettingsTransition(
 
     fractionRange(start = .58f) {
         fade(ShadeHeader.Elements.ExpandedContent)
+        fade(ShadeHeader.Elements.ScalarContent)
         fade(ShadeHeader.Elements.ShadeCarrierGroup)
     }
 }

@@ -5469,6 +5469,6 @@
     <!-- END PERSONAL CONTEXT FEEDBACK CONFIRMATION DIALOG -->
 
     <!-- HarmonyOS Control Centre -->
-    <string name="harmony_not_playing">Not playing</string>
+    <string name="harmony_not_playing">Nothing playing</string>
     <string name="harmony_connected">Connected</string>
 </resources>

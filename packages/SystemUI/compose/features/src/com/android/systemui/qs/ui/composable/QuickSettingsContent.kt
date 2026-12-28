@@ -59,6 +59,7 @@ import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.qs.panels.ui.compose.TileGrid
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
+import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.res.R
@@ -83,6 +84,11 @@ fun ContentScope.QuickSettingsContent(
         } else {
             null
         }
+
+    if (viewModel.isScalarStyle && !mediaInRow) {
+        ScalarQuickSettingsContent(viewModel, modifier, enableRevealEffect)
+        return
+    }
 
     QuickSettingsPanelLayout(
         brightness =
@@ -205,6 +211,40 @@ fun ContentScope.QuickSettingsContent(
             modifier
                 .element(Elements.QuickSettingsContent)
                 .padding(horizontal = dimensionResource(id = R.dimen.qs_horizontal_margin))
+                .sysuiResTag("quick_settings_panel"),
+    )
+}
+
+@Composable
+private fun ContentScope.ScalarQuickSettingsContent(
+    viewModel: QuickSettingsContainerViewModel,
+    modifier: Modifier,
+    enableRevealEffect: Boolean,
+) {
+    var listening by remember { mutableStateOf(false) }
+    LifecycleStartEffect(Unit) {
+        listening = true
+
+        onStopOrDispose { listening = false }
+    }
+    var areSlidersEnabled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { Elements.QuickSettingsContent.currentAlpha() }
+            .filterNotNull()
+            .collect { areSlidersEnabled = it >= .5f }
+    }
+
+    ScalarPanel(
+        viewModel = viewModel,
+        showMedia = true,
+        mirrorColor = ContainerColors.defaultContainerColor,
+        listening = { listening },
+        areSlidersEnabled = areSlidersEnabled,
+        enableRevealEffect = enableRevealEffect,
+        modifier =
+            modifier
+                .element(Elements.QuickSettingsContent)
+                .padding(horizontal = ScalarStyle.HorizontalPadding)
                 .sysuiResTag("quick_settings_panel"),
     )
 }

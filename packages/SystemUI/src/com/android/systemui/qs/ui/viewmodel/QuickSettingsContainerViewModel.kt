@@ -17,6 +17,8 @@
 package com.android.systemui.qs.ui.viewmodel
 
 import android.view.Display
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.display.data.repository.DisplayTypeRepository
@@ -32,11 +34,17 @@ import com.android.systemui.qs.panels.shared.model.BrightnessSliderPosition
 import com.android.systemui.qs.panels.shared.model.BrightnessSliderVisibility
 import com.android.systemui.qs.panels.ui.viewmodel.DetailsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.IconTilesViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.MediaInRowInLandscapeViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TileGridViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
+import com.android.systemui.qs.scalar.domain.interactor.ScalarShadeInteractor
+import com.android.systemui.qs.scalar.ui.viewmodel.selectCapsules
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
+import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.AudioStreamSliderViewModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -57,6 +65,10 @@ constructor(
     val mediaViewModelFactory: MediaViewModel.Factory,
     mediaInRowInLandscapeViewModelFactory: MediaInRowInLandscapeViewModel.Factory,
     @ShadeDisplayAware shadeDisplayTypeRepository: DisplayTypeRepository,
+    scalarShadeInteractor: ScalarShadeInteractor,
+    iconTilesViewModel: IconTilesViewModel,
+    val toolbarViewModelFactory: ToolbarViewModel.Factory,
+    val volumeSliderViewModelFactory: AudioStreamSliderViewModel.Factory,
     val shadeComponentsViewModelFactory: QsShadeComponentsViewModel.Factory,
     val scrimViewModel: NotificationScrimViewModel,
     private val desktopInteractor: DesktopInteractor,
@@ -71,6 +83,8 @@ constructor(
             .hydratedStateOf(
                 initialValue = shadeDisplayTypeRepository.displayType.value == Display.TYPE_INTERNAL
             )
+
+    val isScalarStyle: Boolean by scalarShadeInteractor.isScalarStyle.hydratedStateOf()
 
     private val isBrightnessSliderEnabled by
         brightnessSliderSettingsRepository.visibility
@@ -94,6 +108,12 @@ constructor(
     val shadeHeaderViewModel = shadeHeaderViewModelFactory.create()
 
     val tileGridViewModel = tileGridViewModelFactory.create()
+
+    private val largeTiles by iconTilesViewModel.largeTiles.hydratedStateOf()
+
+    val capsuleTiles: List<TileViewModel> by derivedStateOf {
+        selectCapsules(tileGridViewModel.tileViewModels, CAPSULE_COUNT) { it.spec in largeTiles }
+    }
 
     private val isMediaVisible by mediaCarouselInteractor.hasAnyMedia.hydratedStateOf()
     private val desktopStatusBar by desktopInteractor.useDesktopStatusBar.hydratedStateOf()
@@ -122,6 +142,7 @@ constructor(
     }
 
     companion object {
+        const val CAPSULE_COUNT = 4
 
         /** Behavior of the media carousel in quick settings */
         val mediaUiBehavior =

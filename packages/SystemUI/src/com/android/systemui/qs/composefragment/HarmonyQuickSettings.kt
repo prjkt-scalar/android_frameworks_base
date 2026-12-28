@@ -18,11 +18,8 @@ package com.android.systemui.qs.composefragment
 
 import android.content.Context
 import android.service.quicksettings.Tile
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,11 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon as MaterialIcon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,13 +44,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
-import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.qs.panels.ui.compose.TileListener
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.SmallTileContent
@@ -66,19 +58,17 @@ import com.android.systemui.qs.panels.ui.viewmodel.TileUiState
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toIconProvider
 import com.android.systemui.qs.panels.ui.viewmodel.toUiState
+import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
 import com.android.systemui.qs.tileimpl.QSTileImpl
 import com.android.systemui.res.R
 
-internal val HarmonyGap = 12.dp
-private val HarmonyCorner = 24.dp
 private val HarmonyAccent = Color(0xFF0A59F7)
 
-private val WifiSpecs = listOf("wifi", "internet")
 private const val BluetoothSpec = "bt"
 
 @Composable
-private fun Modifier.harmonyCard(): Modifier =
-    clip(RoundedCornerShape(HarmonyCorner)).background(LocalAndroidColorScheme.current.surfaceEffect1)
+fun Modifier.harmonyCard(): Modifier =
+    clip(RoundedCornerShape(ScalarStyle.CardCornerRadius)).background(ScalarStyle.container)
 
 @Composable
 private fun ListenTo(tiles: List<TileViewModel>) {
@@ -92,125 +82,40 @@ private fun ListenTo(tiles: List<TileViewModel>) {
 
 @Composable
 fun HarmonyTopRow(
-    tiles: List<TileViewModel>,
-    media: (@Composable () -> Unit)?,
+    media: @Composable () -> Unit,
+    cards: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val bySpec = remember(tiles) { tiles.associateBy { it.spec.spec } }
-    val wifi = WifiSpecs.firstNotNullOfOrNull { bySpec[it] }
-    val bluetooth = bySpec[BluetoothSpec]
-    ListenTo(listOfNotNull(wifi, bluetooth))
-    val height = qsModuleHeight(2)
     Row(
-        modifier = modifier.fillMaxWidth().height(height),
-        horizontalArrangement = spacedBy(HarmonyGap),
+        modifier = modifier.fillMaxWidth().height(ScalarStyle.BlockHeight),
+        horizontalArrangement = spacedBy(ScalarStyle.Spacing),
     ) {
-        Box(Modifier.weight(1f).fillMaxSize()) { media?.invoke() ?: HarmonyIdleMedia() }
-        Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = spacedBy(HarmonyGap)) {
-            wifi?.let { HarmonyNetworkCard(it, Modifier.weight(1f)) }
-            bluetooth?.let { HarmonyNetworkCard(it, Modifier.weight(1f), dropDown = true) }
-        }
+        Box(Modifier.weight(1f).fillMaxSize()) { media() }
+        Box(Modifier.weight(1f).fillMaxSize()) { cards() }
     }
 }
 
 @Composable
-private fun HarmonyIdleMedia() {
+fun HarmonyIdleMedia() {
+    val color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
     Column(
-        modifier = Modifier.fillMaxSize().harmonyCard().padding(16.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxSize().padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = spacedBy(8.dp, Alignment.CenterVertically),
     ) {
-        Box(
-            modifier =
-                Modifier.size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            MaterialIcon(
-                imageVector = Icons.Filled.MusicNote,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        MaterialIcon(
+            painter = painterResource(R.drawable.ic_music_note),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(28.dp),
+        )
         Text(
             text = stringResource(R.string.harmony_not_playing),
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.titleSmall,
-        )
-    }
-}
-
-@Composable
-private fun HarmonyNetworkCard(
-    tile: TileViewModel,
-    modifier: Modifier = Modifier,
-    dropDown: Boolean = false,
-) {
-    val (uiState, icon) = rememberTileState(tile)
-    val active = uiState.visualState == Tile.STATE_ACTIVE
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .harmonyCard()
-                .combinedClickable(
-                    onClick = { tile.primaryAction(uiState) },
-                    onLongClick = { tile.settingsClick(null) },
-                )
-                .padding(start = 12.dp, end = 8.dp),
-        horizontalArrangement = spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        HarmonyCircle(icon = icon, active = active, size = 40.dp)
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = uiState.label,
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (uiState.secondaryLabel.isNotBlank()) {
-                Text(
-                    text = uiState.secondaryLabel,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        if (dropDown) {
-            Box(
-                modifier =
-                    Modifier.size(32.dp).clip(CircleShape).clickable { tile.mainClick(null) },
-                contentAlignment = Alignment.Center,
-            ) {
-                MaterialIcon(
-                    imageVector = Icons.Filled.ArrowDropDown,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HarmonyCircle(icon: Icon, active: Boolean, size: Dp) {
-    val background by
-        animateColorAsState(
-            if (active) HarmonyAccent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
-            label = "HarmonyCircle",
-        )
-    Box(
-        modifier = Modifier.size(size).clip(CircleShape).background(background),
-        contentAlignment = Alignment.Center,
-    ) {
-        SmallTileContent(
-            iconProvider = { icon },
-            color = if (active) Color.White else MaterialTheme.colorScheme.onSurface,
-            size = { size * 0.46f },
+            color = color,
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -228,7 +133,7 @@ fun HarmonyConnectedDevices(tiles: List<TileViewModel>, modifier: Modifier = Mod
     val candidates = remember(tiles) { tiles.filter { it.spec.spec in defaults } }
     if (candidates.isEmpty()) return
     ListenTo(candidates)
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = spacedBy(HarmonyGap)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = spacedBy(ScalarStyle.Spacing)) {
         candidates.forEach { tile ->
             val (uiState, icon) = rememberTileState(tile)
             val connected =
@@ -285,13 +190,6 @@ private fun HarmonyDeviceCard(
             )
         }
     }
-}
-
-@Composable
-fun qsModuleHeight(rows: Int): Dp {
-    val tile = dimensionResource(id = R.dimen.common_tile_default_tile_height)
-    val gap = dimensionResource(id = R.dimen.qs_tile_margin_vertical)
-    return tile * rows + gap * (rows - 1)
 }
 
 @Composable

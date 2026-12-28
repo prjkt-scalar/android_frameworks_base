@@ -19,6 +19,7 @@ package com.android.systemui.qs.panels.ui.compose.toolbar
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.boundsInWindow
@@ -79,6 +82,8 @@ fun EditModeButton(
     viewModel: EditModeButtonViewModel,
     modifier: Modifier = Modifier,
     isVisible: Boolean = true,
+    icon: Painter = rememberVectorPainter(Dashboard2Edit),
+    iconSize: Dp = 24.dp,
 ) {
     if (!viewModel.isEditButtonVisible) {
         return
@@ -183,9 +188,10 @@ fun EditModeButton(
                 modifier = Modifier.sysuiResTag("qs_edit_mode_button"),
             ) {
                 Icon(
-                    imageVector = Dashboard2Edit,
+                    painter = icon,
                     contentDescription =
                         stringResource(id = R.string.accessibility_quick_settings_edit),
+                    modifier = Modifier.size(iconSize),
                 )
             }
         }

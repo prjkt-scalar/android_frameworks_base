@@ -36,6 +36,9 @@ import com.android.systemui.qs.panels.shared.model.splitInRowsSequence
 import com.android.systemui.qs.pipeline.domain.interactor.CurrentTilesInteractor
 import com.android.systemui.qs.pipeline.domain.model.TileModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
+import com.android.systemui.qs.scalar.domain.interactor.ScalarShadeInteractor
+import com.android.systemui.qs.scalar.ui.viewmodel.selectCapsules
+import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel.Companion.CAPSULE_COUNT
 import com.android.systemui.shade.ShadeDisplayAware
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -57,6 +60,7 @@ constructor(
     brightnessSliderViewModelFactory: BrightnessSliderViewModel.Factory,
     brightnessSliderSettingsRepository: QSBrightnessSliderSettingsRepository,
     @ShadeDisplayAware shadeDisplayTypeRepository: DisplayTypeRepository,
+    scalarShadeInteractor: ScalarShadeInteractor,
 ) : HydratedActivatable() {
 
     private val qsColumnsViewModel = qsColumnsViewModelFactory.create(LOCATION_QQS, mediaUiBehavior)
@@ -67,6 +71,8 @@ constructor(
         get() = qsColumnsViewModel.columns
 
     private val largeTiles by iconTilesViewModel.largeTiles.hydratedStateOf()
+
+    private val isScalarStyle by scalarShadeInteractor.isScalarStyle.hydratedStateOf()
 
     private val rows: Int
         get() =
@@ -95,9 +101,20 @@ constructor(
             cachedCurrentTiles = tiles
             cachedTileVMs = tiles.associate { it.spec to TileViewModel(it.tile, it.spec, it.expandable) }
         }
-        tiles
-            .map { SizedTileImpl(cachedTileVMs[it.spec]!!, it.spec.width()) }
-            .let { splitInRowsSequence(it, columns).take(rows).toList().flatten() }
+        val sizedTiles =
+            if (isScalarStyle && !mediaInRowViewModel.shouldMediaShowInRow) {
+                val capsules =
+                    selectCapsules(tiles, CAPSULE_COUNT) { it.spec in largeTiles }
+                capsules.take(HALF_OPEN_CAPSULES).map {
+                    SizedTileImpl(cachedTileVMs[it.spec]!!, columns / 2)
+                } +
+                    (tiles - capsules).map {
+                        SizedTileImpl(cachedTileVMs[it.spec]!!, it.spec.width())
+                    }
+            } else {
+                tiles.map { SizedTileImpl(cachedTileVMs[it.spec]!!, it.spec.width()) }
+            }
+        splitInRowsSequence(sizedTiles, columns).take(rows).toList().flatten()
     }
 
     val brightnessSliderViewModel =
@@ -134,6 +151,8 @@ constructor(
     private fun TileSpec.width(): Int = if (largeTiles.contains(this)) largeTilesSpan else 1
 
     companion object {
+        private const val HALF_OPEN_CAPSULES = 2
+
         /** Behavior of the media carousel in quick quick settings */
         @VisibleForTesting
         val mediaUiBehavior: MediaUiBehavior

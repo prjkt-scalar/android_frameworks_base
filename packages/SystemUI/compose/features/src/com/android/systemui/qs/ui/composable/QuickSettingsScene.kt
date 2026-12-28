@@ -93,6 +93,8 @@ import com.android.systemui.notifications.ui.modifier.drawPunchHole
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
 import com.android.systemui.qs.panels.ui.compose.EditMode
+import com.android.systemui.qs.panels.ui.compose.toolbar.ScalarToolbar
+import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.ui.composable.QuickSettingsScene.Companion.InternalScenes.Edit
 import com.android.systemui.qs.ui.composable.QuickSettingsScene.Companion.InternalScenes.QS
@@ -105,6 +107,7 @@ import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.shade.ui.composable.CollapsedShadeHeader
 import com.android.systemui.shade.ui.composable.ExpandedShadeHeader
+import com.android.systemui.shade.ui.composable.ScalarShadeHeader
 import com.android.systemui.shade.ui.composable.ShadePanelScrim
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
@@ -432,6 +435,16 @@ private fun ContentScope.QuickSettingsContent(
             }
         animateContentFloatAsState(value = 1f, key = QuickSettings.SharedValues.TilesSquishiness)
 
+        val isScalarHeaderShown =
+            viewModel.qsContainerViewModel.isScalarStyle &&
+                !LocalWindowSizeClass.current.isWidthAtLeastBreakpoint(
+                    WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
+                )
+        val toolbarViewModel =
+            rememberViewModel("QuickSettingsScene-toolbarViewModel") {
+                viewModel.qsContainerViewModel.toolbarViewModelFactory.create()
+            }
+
         // ############## SCROLLING ################
 
         val scrollState = rememberScrollState()
@@ -475,6 +488,17 @@ private fun ContentScope.QuickSettingsContent(
                                     viewModel = headerViewModel,
                                     isSplitShade = false,
                                 )
+                            isScalarHeaderShown ->
+                                ScalarShadeHeader(
+                                    viewModel = headerViewModel,
+                                    modifier =
+                                        Modifier.padding(horizontal = ScalarStyle.HorizontalPadding),
+                                ) {
+                                    ScalarToolbar(
+                                        viewModel = toolbarViewModel,
+                                        isFullyVisible = { layoutState.isIdle(contentKey) },
+                                    )
+                                }
                             else ->
                                 ExpandedShadeHeader(
                                     viewModel = headerViewModel,
@@ -482,7 +506,9 @@ private fun ContentScope.QuickSettingsContent(
                                 )
                         }
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
+                    if (!isScalarHeaderShown) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
                     QuickSettingsContent(
                         viewModel = viewModel.qsContainerViewModel,
                         mediaInRow = viewModel.qsContainerViewModel.showMediaInRow,
@@ -493,15 +519,17 @@ private fun ContentScope.QuickSettingsContent(
                 }
             }
 
-            FooterActionsWithAnimatedVisibility(
-                viewModel = footerActionsViewModel,
-                isCustomizing = false,
-                customizingAnimationDuration = 0,
-                modifier =
-                    Modifier.align(Alignment.CenterHorizontally)
-                        .sysuiResTag("qs_footer_actions")
-                        .padding(horizontal = shadeHorizontalPadding),
-            )
+            if (!isScalarHeaderShown) {
+                FooterActionsWithAnimatedVisibility(
+                    viewModel = footerActionsViewModel,
+                    isCustomizing = false,
+                    customizingAnimationDuration = 0,
+                    modifier =
+                        Modifier.align(Alignment.CenterHorizontally)
+                            .sysuiResTag("qs_footer_actions")
+                            .padding(horizontal = shadeHorizontalPadding),
+                )
+            }
         }
     }
 }

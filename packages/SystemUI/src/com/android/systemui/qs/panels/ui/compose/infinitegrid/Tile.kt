@@ -89,6 +89,7 @@ import com.android.systemui.common.ui.compose.gestures.handleMouseClick
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.haptics.msdl.qs.TileHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.plugins.qs.QSTile
 import com.android.systemui.qs.flags.QsDetailedView
 import com.android.systemui.qs.panels.ui.compose.BounceableInfo
 import com.android.systemui.qs.panels.ui.compose.Tooltip
@@ -112,6 +113,7 @@ import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
 import com.android.systemui.qs.tileimpl.QSTileImpl
 import com.android.systemui.qs.tunable.qsTileRevealTunableAsState
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.connectivity.WifiIcons
 import kotlinx.coroutines.CoroutineScope
 import platform.test.motion.compose.values.MotionTestValueKey
 import platform.test.motion.compose.values.motionTestValues
@@ -321,7 +323,10 @@ fun ContentScope.Tile(
                     isDualTarget = isDualTarget,
                     enabled = isTileEnabled,
                 ) {
-                    val iconProvider: Context.() -> Icon = { getTileIcon(icon = icon) }
+                    val isScalarStyle = LocalScalarStyle.current
+                    val iconProvider: Context.() -> Icon = {
+                        icon.icon.takeIf { isScalarStyle }?.toScalarIcon() ?: getTileIcon(icon = icon)
+                    }
                     if (iconOnly) {
                         SmallTileContent(
                             iconProvider = iconProvider,
@@ -477,6 +482,23 @@ fun LargeStaticTile(
             colors = colors,
             squishiness = { 1f },
         )
+    }
+}
+
+private fun QSTile.Icon.toScalarIcon(): Icon? {
+    val resId =
+        when (this) {
+            is QSTileImpl.ResourceIcon -> resId
+            is QSTileImpl.DrawableIconWithRes -> resourceId
+            else -> null
+        }
+    return when (resId) {
+        WifiIcons.WIFI_FULL_ICONS[4],
+        R.drawable.ic_wifi_off,
+        R.drawable.vd_wifi -> Icon.Resource(R.drawable.ic_scalar_wifi, null)
+        R.drawable.ic_cell_on,
+        R.drawable.ic_cell_off -> Icon.Resource(R.drawable.ic_scalar_cell, null)
+        else -> null
     }
 }
 

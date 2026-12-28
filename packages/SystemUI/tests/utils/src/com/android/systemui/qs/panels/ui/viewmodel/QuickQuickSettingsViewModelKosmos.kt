@@ -23,6 +23,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.qs.panels.data.repository.qsBrightnessSliderSettingsRepository
 import com.android.systemui.qs.panels.domain.interactor.quickQuickSettingsRowInteractor
 import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
+import com.android.systemui.qs.scalar.domain.interactor.scalarShadeInteractor
 
 val Kosmos.quickQuickSettingsViewModelFactory by
     Kosmos.Fixture {
@@ -39,6 +40,7 @@ val Kosmos.quickQuickSettingsViewModelFactory by
                     brightnessSliderViewModelFactory,
                     qsBrightnessSliderSettingsRepository,
                     shadeDisplayTypeRepository,
+                    scalarShadeInteractor,
                 )
             }
         }
