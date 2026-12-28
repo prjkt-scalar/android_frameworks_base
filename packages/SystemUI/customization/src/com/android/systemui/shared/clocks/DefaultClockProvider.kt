@@ -37,6 +37,7 @@ import com.android.systemui.shared.clocks.controller.DotClockController
 import com.android.systemui.shared.clocks.controller.FlexClockController
 import com.android.systemui.shared.clocks.controller.FlexClockController.Companion.buildPresetGroup
 import com.android.systemui.shared.clocks.controller.FlexClockController.Companion.getDefaultAxes
+import com.android.systemui.shared.clocks.controller.LayoutClockController
 
 private val TAG = DefaultClockProvider::class.simpleName
 const val DEFAULT_CLOCK_ID = "DEFAULT"
@@ -63,7 +64,7 @@ constructor(
             ClockMetadata(DEFAULT_CLOCK_ID),
             ClockMetadata(FLEX_CLOCK_ID, isDeprecated = true, replacementTarget = DEFAULT_CLOCK_ID),
             ClockMetadata(DOT_CLOCK_ID),
-        )
+        ) + LAYOUT_CLOCKS.map { ClockMetadata(it.id) }
     }
 
     override fun createClock(ctx: Context, settings: ClockSettings): ClockController {
@@ -72,19 +73,24 @@ constructor(
         }
 
         val buffers = messageBuffers ?: ClockMessageBuffers(ClockLogger.DEFAULT_MESSAGE_BUFFER)
-        if (settings.clockId == DOT_CLOCK_ID) {
-            return DotClockController(
-                ClockContextImpl(
-                    ctx,
-                    resources,
-                    settings,
-                    buffers.infraMessageBuffer,
-                    vibrator,
-                    timeKeeperFactory(),
-                    isAnimationEnabled = true,
-                )
+        val clockCtx by lazy {
+            ClockContextImpl(
+                ctx,
+                resources,
+                settings,
+                buffers.infraMessageBuffer,
+                vibrator,
+                timeKeeperFactory(),
+                isAnimationEnabled = true,
             )
         }
+        if (settings.clockId == DOT_CLOCK_ID) {
+            return DotClockController(clockCtx)
+        }
+        LAYOUT_CLOCKS.find { it.id == settings.clockId }
+            ?.let {
+                return LayoutClockController(clockCtx, it)
+            }
 
         val fontAxes = getDefaultAxes(settings).merge(settings.axes)
         val clockSettings = settings.copy(axes = ClockAxisStyle(fontAxes))
@@ -122,6 +128,16 @@ constructor(
                 resources.getDrawable(R.drawable.clock_dot_thumbnail, null),
             )
         }
+
+        LAYOUT_CLOCKS.find { it.id == settings.clockId }
+            ?.let {
+                return ClockPickerConfig(
+                    it.id,
+                    resources.getString(it.name),
+                    resources.getString(it.description),
+                    resources.getDrawable(it.thumbnail, null),
+                )
+            }
 
         val fontAxes = getDefaultAxes(settings).merge(settings.axes)
         return ClockPickerConfig(
