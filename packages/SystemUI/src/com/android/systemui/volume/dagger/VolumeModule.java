@@ -26,7 +26,7 @@ import com.android.systemui.volume.VolumeComponent;
 import com.android.systemui.volume.VolumeDialogComponent;
 import com.android.systemui.volume.VolumePanelDialogReceiver;
 import com.android.systemui.volume.VolumeUI;
-import com.android.systemui.volume.dialog.VolumeDialogPlugin;
+import com.android.systemui.volume.dialog.StyledVolumeDialog;
 import com.android.systemui.volume.dialog.dagger.VolumeDialogPluginComponent;
 import com.android.systemui.volume.dialog.dagger.factory.VolumeDialogPluginComponentFactory;
 import com.android.systemui.volume.panel.dagger.VolumePanelComponent;
@@ -88,5 +88,5 @@ public interface VolumeModule {
             VolumeDialogPluginComponent.Factory impl);
 
     @Binds
-    VolumeDialog bindVolumeDialog(VolumeDialogPlugin impl);
+    VolumeDialog bindVolumeDialog(StyledVolumeDialog impl);
 }

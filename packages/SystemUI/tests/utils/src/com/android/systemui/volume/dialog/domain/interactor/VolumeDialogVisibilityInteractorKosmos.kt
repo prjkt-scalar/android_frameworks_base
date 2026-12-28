@@ -37,6 +37,7 @@ val Kosmos.volumeDialogVisibilityInteractor by
             volumeDialogController,
             secureSettingsRepository,
             shadeInteractor,
+            volumeStyleInteractor,
             expandedAudioTileDetailsFeatureInteractor,
         )
     }

@@ -28,6 +28,7 @@ import com.android.systemui.axion.volume.ui.composable.moto.MotoVolumeDialogCont
 import com.android.systemui.axion.volume.ui.viewmodel.AxionVolumeDialogViewModel
 
 enum class VolumeStyle(val value: Int) {
+    STOCK(-1),
     AXION(0),
     LUNARIS(1),
     MOTO(2);
@@ -36,7 +37,7 @@ enum class VolumeStyle(val value: Int) {
         const val SETTINGS_KEY = "compose_volume_style"
 
         fun from(value: Int): VolumeStyle =
-            entries.firstOrNull { it.value == value } ?: AXION
+            entries.firstOrNull { it.value == value } ?: STOCK
     }
 }
 
@@ -70,7 +71,7 @@ private fun readStyle(context: Context): VolumeStyle =
         Settings.System.getInt(
             context.contentResolver,
             VolumeStyle.SETTINGS_KEY,
-            VolumeStyle.AXION.value
+            VolumeStyle.STOCK.value
         )
     )
 
@@ -81,6 +82,7 @@ fun VolumeStyleDispatcher(
     onMotoExpandedLayoutChanged: (Boolean) -> Unit = {},
 ) {
     when (style) {
+        VolumeStyle.STOCK -> {}
         VolumeStyle.AXION  -> AxionVolumeDialogContent(viewModel)
         VolumeStyle.LUNARIS -> LunarisVolumeDialogContent(viewModel)
         VolumeStyle.MOTO -> MotoVolumeDialogContent(viewModel, onMotoExpandedLayoutChanged)
