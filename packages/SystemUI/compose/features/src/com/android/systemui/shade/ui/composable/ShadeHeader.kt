@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,11 +59,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -376,6 +379,7 @@ fun ContentScope.OverlayShadeHeader(
     quickSettingsHighlight: ChipHighlightModel,
     showClock: Boolean,
     modifier: Modifier = Modifier,
+    showDate: Boolean = true,
 ) {
     val horizontalPadding =
         maxOf(
@@ -390,6 +394,7 @@ fun ContentScope.OverlayShadeHeader(
         modifier = modifier,
         startContent = {
             Box(modifier = Modifier.layoutId(ShadeHeader.LayoutId.StartContent)) {
+                if (!showClock && !showDate) return@Box
                 ShadeHighlightChip(
                     backgroundColor = notificationsHighlight.backgroundColor,
                     hoverBackgroundColor = notificationsHighlight.hoverBackgroundColor,
@@ -472,6 +477,42 @@ fun ContentScope.OverlayShadeHeader(
         },
     )
 }
+
+@Composable
+fun ContentScope.QuickSettingsOverlayClock(
+    viewModel: ShadeHeaderViewModel,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = viewModel::onNotificationIconChipClicked),
+    ) {
+        // The clock is only scaled while drawing, so reserve its real size
+        Box(
+            Modifier.layout { measurable, _ ->
+                val placeable = measurable.measure(Constraints())
+                val height = (placeable.height * OverlayClockScale).roundToInt()
+                layout((placeable.width * OverlayClockScale).roundToInt(), height) {
+                    placeable.placeRelative(0, (height - placeable.height) / 2)
+                }
+            }
+        ) {
+            Clock(scale = OverlayClockScale, textColor = MaterialTheme.colorScheme.onSurface)
+        }
+        VariableDayDate(
+            longerDateText = viewModel.longerDateText,
+            shorterDateText = viewModel.shorterDateText,
+            textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+private const val OverlayClockScale = 2.1f
 
 /** The header that appears at the top of the Quick Settings shade overlay. */
 @Composable

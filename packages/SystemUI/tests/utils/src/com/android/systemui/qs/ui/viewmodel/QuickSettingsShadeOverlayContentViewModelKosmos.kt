@@ -24,6 +24,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.qs.panels.domain.interactor.qsPanelAppearanceInteractor
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.toolbarViewModelFactory
+import com.android.systemui.qs.scalar.domain.interactor.scalarShadeInteractor
 import com.android.systemui.qs.tiles.dialog.audioDetailsViewModelFactory
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
@@ -59,6 +60,7 @@ val Kosmos.quickSettingsShadeOverlayContentViewModelFactory:
                     blurConfig = blurConfig,
                     windowRootViewBlurInteractor = windowRootViewBlurInteractor,
                     qsPanelAppearanceInteractor = qsPanelAppearanceInteractor,
+                    scalarShadeInteractor = scalarShadeInteractor,
                     expandedAudioTileDetailsFeatureInteractor =
                         expandedAudioTileDetailsFeatureInteractor,
                 )

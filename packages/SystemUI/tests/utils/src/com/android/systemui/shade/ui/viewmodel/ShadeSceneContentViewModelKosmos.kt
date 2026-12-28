@@ -28,6 +28,7 @@ import com.android.systemui.qs.footerActionsViewModelFactory
 import com.android.systemui.qs.panels.domain.interactor.tileSquishinessInteractor
 import com.android.systemui.qs.panels.ui.viewmodel.mediaInRowInLandscapeViewModelFactory
 import com.android.systemui.qs.panels.ui.viewmodel.quickQuickSettingsViewModelFactory
+import com.android.systemui.qs.scalar.domain.interactor.scalarShadeInteractor
 import com.android.systemui.qs.ui.viewmodel.quickSettingsContainerViewModelFactory
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
@@ -54,6 +55,7 @@ val Kosmos.shadeSceneContentViewModel: ShadeSceneContentViewModel by Fixture {
         mediaInRowInLandscapeViewModelFactory = mediaInRowInLandscapeViewModelFactory,
         blurConfig = blurConfig,
         shadeStatusBarComponentsInteractor = shadeStatusBarComponentsInteractor,
+        scalarShadeInteractor = scalarShadeInteractor,
     )
 }
 

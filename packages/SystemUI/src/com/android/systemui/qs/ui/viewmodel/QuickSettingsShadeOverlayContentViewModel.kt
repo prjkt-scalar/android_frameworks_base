@@ -31,6 +31,7 @@ import com.android.systemui.keyguard.ui.transitions.BlurConfig
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.qs.panels.domain.interactor.QSPanelAppearanceInteractor
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
+import com.android.systemui.qs.scalar.domain.interactor.ScalarShadeInteractor
 import com.android.systemui.qs.tiles.dialog.AudioDetailsViewModel
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.SceneInteractor
@@ -88,6 +89,7 @@ constructor(
     private val blurConfig: BlurConfig,
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     private val qsPanelAppearanceInteractor: QSPanelAppearanceInteractor,
+    scalarShadeInteractor: ScalarShadeInteractor,
 ) : HydratedActivatable() {
 
     /**
@@ -143,7 +145,9 @@ constructor(
         }
     }
 
-    private val showVolumeSlider = expandedAudioTileDetailsFeatureInteractor.isEnabled()
+    private val showVolumeSlider =
+        expandedAudioTileDetailsFeatureInteractor.isEnabled() ||
+            scalarShadeInteractor.isScalarStyle.value
 
     val volumeSliderViewModel =
         if (showVolumeSlider && volumeSliderCoroutineScope != null)

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,8 @@ import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.panels.ui.compose.TileGrid
+import com.android.systemui.qs.scalar.ui.compose.LocalScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.res.R
@@ -55,7 +58,9 @@ fun ContentScope.QuickSettingsContent(
     modifier: Modifier = Modifier,
     mediaSquishiness: () -> Float = { 1f },
 ) {
+    val isScalarStyle = viewModel.isScalarStyle && !mediaInRow
     QuickSettingsPanelLayout(
+        isScalarStyle = isScalarStyle,
         brightness =
             @Composable {
                 if (viewModel.isBrightnessSliderVisible) {
@@ -133,13 +138,22 @@ fun ContentScope.QuickSettingsContent(
 
 @Composable
 private fun QuickSettingsPanelLayout(
+    isScalarStyle: Boolean,
     brightness: @Composable () -> Unit,
     tiles: @Composable () -> Unit,
     media: @Composable () -> Unit,
     mediaInRow: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    if (mediaInRow) {
+    if (isScalarStyle) {
+        CompositionLocalProvider(LocalScalarStyle provides true) {
+            Column(verticalArrangement = spacedBy(ScalarStyle.Spacing), modifier = modifier) {
+                media()
+                tiles()
+                brightness()
+            }
+        }
+    } else if (mediaInRow) {
         Column(
             verticalArrangement = spacedBy(QuickSettingsShade.Dimensions.VerticalPadding),
             horizontalAlignment = Alignment.CenterHorizontally,

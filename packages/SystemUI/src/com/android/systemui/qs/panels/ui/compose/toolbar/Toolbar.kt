@@ -114,25 +114,57 @@ fun Toolbar(
             }
         }
 
-        if (viewModel.useInlinePowerMenu) {
-            Box {
-                PowerMenuToggleButton(
-                    viewModel = viewModel.powerMenuToggleButtonUiState,
-                    modifier = Modifier.sysuiResTag("pm_lite"),
-                )
-                if (viewModel.isInlinePowerMenuVisible) {
-                    PowerMenu(
-                        viewModelFactory = viewModel.powerMenuViewModelFactory,
-                        onDismiss = viewModel::onPowerMenuDismissed,
-                    )
-                }
-            }
-        } else {
-            IconButton(
-                model = viewModel.powerButtonViewModel,
+        PowerButton(viewModel)
+    }
+}
+
+@Composable
+fun ScalarToolbar(
+    viewModel: ToolbarViewModel,
+    isFullyVisible: () -> Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val buttonModifier = Modifier.size(ScalarButtonSize)
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        SecurityInfo(viewModel = viewModel.securityInfoViewModel, showCollapsed = true)
+        IconButton(
+            model = viewModel.userSwitcherViewModel,
+            modifier = buttonModifier.sysuiResTag("multi_user_switch"),
+            iconColor = Color.Unspecified,
+        )
+        val editModeButtonViewModel =
+            rememberViewModel("ScalarToolbar") { viewModel.editModeButtonViewModelFactory.create() }
+        EditModeButton(editModeButtonViewModel, buttonModifier, isVisible = isFullyVisible())
+        PowerButton(viewModel, buttonModifier)
+        IconButton(
+            model = viewModel.settingsButtonViewModel,
+            modifier = buttonModifier.sysuiResTag("settings_button_container"),
+        )
+    }
+}
+
+private val ScalarButtonSize = 40.dp
+
+@Composable
+private fun PowerButton(viewModel: ToolbarViewModel, modifier: Modifier = Modifier) {
+    if (viewModel.useInlinePowerMenu) {
+        Box {
+            PowerMenuToggleButton(
+                viewModel = viewModel.powerMenuToggleButtonUiState,
                 modifier = Modifier.sysuiResTag("pm_lite"),
             )
+            if (viewModel.isInlinePowerMenuVisible) {
+                PowerMenu(
+                    viewModelFactory = viewModel.powerMenuViewModelFactory,
+                    onDismiss = viewModel::onPowerMenuDismissed,
+                )
+            }
         }
+    } else {
+        IconButton(
+            model = viewModel.powerButtonViewModel,
+            modifier = modifier.sysuiResTag("pm_lite"),
+        )
     }
 }
 

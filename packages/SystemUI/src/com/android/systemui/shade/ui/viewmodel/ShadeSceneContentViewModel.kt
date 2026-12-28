@@ -35,6 +35,7 @@ import com.android.systemui.qs.footer.ui.viewmodel.FooterActionsViewModel
 import com.android.systemui.qs.panels.domain.interactor.TileSquishinessInteractor
 import com.android.systemui.qs.panels.ui.viewmodel.MediaInRowInLandscapeViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.QuickQuickSettingsViewModel
+import com.android.systemui.qs.scalar.domain.interactor.ScalarShadeInteractor
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
@@ -80,6 +81,7 @@ constructor(
     windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     mediaInRowInLandscapeViewModelFactory: MediaInRowInLandscapeViewModel.Factory,
     shadeStatusBarComponentsInteractor: ShadeStatusBarComponentsInteractor,
+    scalarShadeInteractor: ScalarShadeInteractor,
 ) : HydratedActivatable() {
 
     /**
@@ -103,6 +105,8 @@ constructor(
             transitionState.isTransitioningBetween(Scenes.Shade, Scenes.QuickSettings)
         return !isDeviceEntered && !isTransitioningToQs
     }
+
+    val isScalarStyle: Boolean by scalarShadeInteractor.isScalarStyle.hydratedStateOf()
 
     val showMediaInRow: Boolean
         get() = qqsMediaInRowViewModel.shouldMediaShowInRow
