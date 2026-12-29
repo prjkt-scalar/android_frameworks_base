@@ -23,11 +23,15 @@ import com.android.systemui.keyguard.data.repository.InWindowLauncherUnlockAnima
 import com.android.systemui.keyguard.data.repository.KeyguardSurfaceBehindRepository
 import com.android.systemui.keyguard.shared.model.Edge
 import com.android.systemui.keyguard.shared.model.KeyguardState.GONE
+import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shared.system.ActivityManagerWrapper
 import com.android.systemui.shared.system.smartspace.SmartspaceState
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,21 +52,33 @@ constructor(
     surfaceBehindRepository: dagger.Lazy<KeyguardSurfaceBehindRepository>,
     private val activityManager: ActivityManagerWrapper,
     wakeDirectlyToGoneInteractor: KeyguardWakeDirectlyToGoneInteractor,
+    sceneInteractor: SceneInteractor,
 ) {
     val startedUnlockAnimation = repository.startedUnlockAnimation.asStateFlow()
+
+    // Closing the shade while unlocked also transitions to Gone.
+    private val isUnlocking: Flow<Boolean> =
+        if (SceneContainerFlag.isEnabled) {
+            sceneInteractor.transitionStateFlow
+                .map {
+                    it.isTransitioningSets(
+                        from = setOf(Scenes.Lockscreen, Scenes.Communal, Overlays.Bouncer),
+                        to = setOf(Scenes.Gone),
+                    )
+                }
+                .distinctUntilChanged()
+        } else {
+            transitionInteractor.isInTransition(Edge.create(to = GONE))
+        }
 
     /**
      * Whether we've STARTED but not FINISHED a transition to GONE, and the preconditions are met to
      * play the in-window unlock animation.
      */
     val transitioningToGoneWithInWindowAnimation: StateFlow<Boolean> =
-        transitionInteractor
-            .isInTransition(
-                edge = Edge.create(to = Scenes.Gone),
-                edgeWithoutSceneContainer = Edge.create(to = GONE),
-            )
-            .map { transitioningToGone ->
-                transitioningToGone &&
+        isUnlocking
+            .map { unlocking ->
+                unlocking &&
                     // The going away transition doesn't run if we're waking directly to Gone
                     // (keyguard is disabled, we're wake and unlocking, etc).
                     !wakeDirectlyToGoneInteractor.canWakeDirectlyToGone.value &&
