@@ -33,6 +33,7 @@ import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
 
@@ -50,6 +51,7 @@ import com.android.server.utils.WatchedArrayMap;
 import com.android.server.utils.WatchedArraySet;
 import com.android.server.utils.WatchedSparseBooleanMatrix;
 import com.android.server.utils.WatchedSparseSetArray;
+import com.android.server.wm.AxSandboxService;
 
 import java.io.PrintWriter;
 import java.util.Arrays;
@@ -351,6 +353,9 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
                     || targetPkgSetting.getAppId() < Process.FIRST_APPLICATION_UID
                     || callingAppId == targetPkgSetting.getAppId()) {
                 return false;
+            } else if (isHiddenBySandbox((Computer) snapshot, callingUid, callingSetting,
+                    targetPkgSetting, userId)) {
+                return true;
             } else if (Process.isSdkSandboxUid(callingAppId)) {
                 final int targetAppId = targetPkgSetting.getAppId();
                 final int targetUid = UserHandle.getUid(userId, targetAppId);
@@ -398,6 +403,58 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
                 Trace.traceEnd(TRACE_TAG_PACKAGE_MANAGER);
             }
         }
+    }
+
+    private boolean isHiddenBySandbox(Computer snapshot, int callingUid,
+            @Nullable Object callingSetting, PackageStateInternal targetPkgSetting, int userId) {
+        final String targetPackage = targetPkgSetting.getPackageName();
+        if (!AxSandboxService.isInvisible(targetPackage, userId)) {
+            return false;
+        }
+        final int targetUid = UserHandle.getUid(userId, targetPkgSetting.getAppId());
+        if (Process.isSdkSandboxUid(callingUid)) {
+            return !isQueryableBySdkSandbox(callingUid, targetUid);
+        }
+        if (Process.isPrivateComputeCoreUid(UserHandle.getAppId(callingUid))
+                && UserHandle.getAppId(callingUid) == targetPkgSetting.getPccId()) {
+            return false;
+        }
+        PackageStateInternal callingPackage = null;
+        SharedUserApi callingSharedUser = null;
+        if (callingSetting instanceof PackageStateInternal) {
+            callingPackage = (PackageStateInternal) callingSetting;
+            if (callingPackage.hasSharedUser()) {
+                callingSharedUser = snapshot.getSharedUser(callingPackage.getSharedUserAppId());
+            }
+        } else if (callingSetting instanceof SharedUserApi) {
+            callingSharedUser = (SharedUserApi) callingSetting;
+        } else {
+            final Pair<PackageStateInternal, SharedUserApi> caller =
+                    snapshot.getPackageOrSharedUser(UserHandle.getAppId(callingUid));
+            if (caller != null) {
+                callingPackage = caller.first;
+                callingSharedUser = caller.second;
+            }
+        }
+        final boolean visibleToSystem =
+                !AxSandboxService.get().isPackageHidden(targetPackage, userId)
+                        || isImplicitlyQueryable(callingUid, targetUid);
+        if (callingSharedUser == null) {
+            return callingPackage == null || !canSeeHidden(callingPackage, visibleToSystem);
+        }
+        final ArraySet<? extends PackageStateInternal> callers =
+                callingSharedUser.getPackageStates();
+        for (int i = callers.size() - 1; i >= 0; i--) {
+            if (canSeeHidden(callers.valueAt(i), visibleToSystem)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean canSeeHidden(PackageStateInternal caller, boolean visibleToSystem) {
+        return AxSandboxService.isExempt(caller.getPackageName())
+                || (caller.isSystem() && visibleToSystem);
     }
 
     protected boolean shouldFilterApplicationUsingCache(int callingUid, int appId, int userId) {
