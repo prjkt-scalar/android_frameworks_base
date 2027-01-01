@@ -33,7 +33,6 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardMediaViewModel
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.ui.compose.Media
-import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement.ElementSource
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElement
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
@@ -86,7 +85,7 @@ constructor(
             ) {
                 contentScope.Media(
                     viewModelFactory = viewModel.mediaViewModelFactory,
-                    presentationStyle = MediaPresentationStyle.Default,
+                    presentationStyle = viewModel.presentationStyle,
                     behavior = viewModel.mediaUiBehavior,
                     onDismissed = viewModel::onSwipeToDismiss,
                     modifier = Modifier.fillMaxWidth(),

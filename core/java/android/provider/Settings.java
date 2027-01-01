@@ -7030,6 +7030,13 @@ public final class Settings {
         public static final String LOCKSCREEN_MEDIA_COVER = "lockscreen_media_cover";
 
         /**
+         * Style of the media player on the lock screen
+         * 0 = default, 1 = cover
+         */
+        @Hide
+        public static final String LOCKSCREEN_MEDIA_STYLE = "lockscreen_media_style";
+
+        /**
          * Whether to show power menu on LockScreen
          */
         @Hide

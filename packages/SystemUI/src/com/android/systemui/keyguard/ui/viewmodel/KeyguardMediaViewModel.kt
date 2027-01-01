@@ -19,8 +19,10 @@ package com.android.systemui.keyguard.ui.viewmodel
 import androidx.compose.runtime.getValue
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryBypassInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
+import com.android.systemui.keyguard.domain.interactor.KeyguardMediaStyleInteractor
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarouselInteractor
+import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.media.remedia.ui.compose.MediaUiBehavior
 import com.android.systemui.media.remedia.ui.viewmodel.MediaCarouselVisibility
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
@@ -40,6 +42,7 @@ constructor(
     private val keyguardInteractor: KeyguardInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
     deviceEntryBypassInteractor: DeviceEntryBypassInteractor,
+    mediaStyleInteractor: KeyguardMediaStyleInteractor,
 ) : HydratedActivatable() {
 
     private val isMediaVisibleFlow: Flow<Boolean> =
@@ -59,6 +62,9 @@ constructor(
         get() = shadeModeInteractor.shadeMode
 
     val isDozing: Boolean by keyguardInteractor.isDozing.hydratedStateOf()
+
+    val presentationStyle: MediaPresentationStyle by
+        mediaStyleInteractor.style.hydratedStateOf()
 
     fun onSwipeToDismiss() = mediaCarouselInteractor.onSwipeToDismiss()
 

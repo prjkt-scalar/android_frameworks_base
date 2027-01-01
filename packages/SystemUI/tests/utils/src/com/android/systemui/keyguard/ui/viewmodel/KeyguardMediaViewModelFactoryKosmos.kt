@@ -18,6 +18,7 @@ package com.android.systemui.keyguard.ui.viewmodel
 
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryBypassInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
+import com.android.systemui.keyguard.domain.interactor.keyguardMediaStyleInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
 import com.android.systemui.media.remedia.ui.viewmodel.factory.mediaViewModelFactory
@@ -33,6 +34,7 @@ val Kosmos.keyguardMediaViewModelFactory by
                     keyguardInteractor = keyguardInteractor,
                     shadeModeInteractor = shadeModeInteractor,
                     deviceEntryBypassInteractor = deviceEntryBypassInteractor,
+                    mediaStyleInteractor = keyguardMediaStyleInteractor,
                 )
             }
         }

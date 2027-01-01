@@ -639,6 +639,7 @@ private fun Card(
             CardBackground(
                 image = viewModel.background,
                 colorScheme = colorScheme,
+                isCover = carouselStyle == MediaPresentationStyle.Cover,
                 modifier =
                     Modifier.matchParentSize().sysuiResTag(MediaRes.BACKGROUND).clip(cornerShape),
             )
@@ -664,6 +665,19 @@ private fun Card(
                                 colorScheme = colorScheme,
                                 threeRows = true,
                                 fillHeight = false,
+                                cornerShape = cornerShape,
+                            )
+                        }
+
+                        scene(Media.Scenes.Cover) {
+                            CardForeground(
+                                expandable = it,
+                                mediaViewModel = mediaViewModel,
+                                cardIndex = cardIndex,
+                                colorScheme = colorScheme,
+                                threeRows = true,
+                                fillHeight = false,
+                                isCover = true,
                                 cornerShape = cornerShape,
                             )
                         }
@@ -707,6 +721,7 @@ private fun Card(
                                     .height {
                                         when (carouselStyle) {
                                             MediaPresentationStyle.Default -> Media.DEFAULT_HEIGHT
+                                            MediaPresentationStyle.Cover -> Media.COVER_HEIGHT
                                             // Large is only used for communal, which isn't
                                             // scrollable
                                             MediaPresentationStyle.Large -> Dp.Unspecified
@@ -788,6 +803,8 @@ private fun rememberAnimatedColorScheme(colorScheme: MediaColorScheme?): Animate
  *
  * If [fillHeight] is `true`, the card will grow vertically to fill all available space in its
  * parent. If not, it'll only be as tall as needed to show its UI.
+ *
+ * If [isCover] is `true`, the card will leave space above its UI to show the cover.
  */
 @Composable
 private fun ContentScope.CardForeground(
@@ -798,6 +815,7 @@ private fun ContentScope.CardForeground(
     threeRows: Boolean,
     fillHeight: Boolean,
     modifier: Modifier = Modifier,
+    isCover: Boolean = false,
     cornerShape: RoundedCornerShape,
 ) {
     val viewModel = mediaViewModel.cards[cardIndex]
@@ -831,6 +849,7 @@ private fun ContentScope.CardForeground(
                 cardIndex = cardIndex,
                 threeRows = threeRows,
                 fillHeight = fillHeight,
+                isCover = isCover,
                 colorScheme = colorScheme,
                 focusRequester = cardForegroundFocusRequester,
                 enableFocusIndication = inputModeManager.inputMode == InputMode.Keyboard,
@@ -904,6 +923,7 @@ private fun ContentScope.CardForegroundContent(
     cardIndex: Int,
     threeRows: Boolean,
     fillHeight: Boolean,
+    isCover: Boolean,
     colorScheme: AnimatedColorScheme,
     focusRequester: FocusRequester,
     enableFocusIndication: Boolean,
@@ -936,7 +956,9 @@ private fun ContentScope.CardForegroundContent(
         // Always add the first/top row, regardless of presentation style.
         Box(modifier = Modifier.fillMaxWidth()) {
             // Icon.
-            AppIcon(viewModel = viewModel, tintColor = colorScheme.primary, padding = 16.dp)
+            if (!isCover) {
+                AppIcon(viewModel = viewModel, tintColor = colorScheme.primary, padding = 16.dp)
+            }
 
             Element(
                 key = Media.Elements.OutputSwitcherButton,
@@ -974,7 +996,9 @@ private fun ContentScope.CardForegroundContent(
                                 viewModel = it,
                                 style =
                                     DeviceChipStyle(
-                                        fillColor = Color.Transparent,
+                                        fillColor =
+                                            if (isCover) colorScheme.background
+                                            else Color.Transparent,
                                         contentColor = colorScheme.primary,
                                         borderColor = colorScheme.primary,
                                     ),
@@ -991,7 +1015,7 @@ private fun ContentScope.CardForegroundContent(
                     DeviceChip(
                         viewModel = viewModel.outputSwitcherChip,
                         style =
-                            if (viewModel.outputSwitcherChip.text.isNullOrBlank()) {
+                            if (viewModel.outputSwitcherChip.text.isNullOrBlank() && !isCover) {
                                 DeviceChipStyle(
                                     fillColor = Color.Transparent,
                                     contentColor = colorScheme.primary,
@@ -1027,6 +1051,8 @@ private fun ContentScope.CardForegroundContent(
         // of the card.
         if (fillHeight) {
             Spacer(Modifier.weight(1f))
+        } else if (isCover) {
+            Spacer(Modifier.size(width = 0.dp, height = Media.COVER_HEIGHT - Media.DEFAULT_HEIGHT))
         }
 
         if (threeRows) {
@@ -1220,6 +1246,7 @@ private fun ContentScope.CompactCardForeground(
 private fun CardBackground(
     image: Icon?,
     colorScheme: AnimatedColorScheme,
+    isCover: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Crossfade(targetState = image, modifier = modifier) { imageOrNull ->
@@ -1241,12 +1268,21 @@ private fun CardBackground(
                             // Then draw the overlay.
                             drawRect(
                                 brush =
-                                    Brush.radialGradient(
-                                        0f to gradientBaseColor.copy(alpha = 0.65f),
-                                        1f to gradientBaseColor.copy(alpha = 0.75f),
-                                        center = size.center,
-                                        radius = max(size.width, size.height) / 2,
-                                    )
+                                    if (isCover) {
+                                        // Keep the cover clear and only darken it behind the text.
+                                        Brush.verticalGradient(
+                                            0.2f to gradientBaseColor.copy(alpha = 0f),
+                                            0.55f to gradientBaseColor.copy(alpha = 0.85f),
+                                            1f to gradientBaseColor.copy(alpha = 0.9f),
+                                        )
+                                    } else {
+                                        Brush.radialGradient(
+                                            0f to gradientBaseColor.copy(alpha = 0.65f),
+                                            1f to gradientBaseColor.copy(alpha = 0.75f),
+                                            center = size.center,
+                                            radius = max(size.width, size.height) / 2,
+                                        )
+                                    }
                             )
                         }
                     },
@@ -2218,6 +2254,8 @@ private fun RevealedContent(
 enum class MediaPresentationStyle {
     /** The "normal" 3-row carousel look. */
     Default,
+    /** Similar to [Default] but taller, with the cover in view. Used on the lock screen. */
+    Cover,
     /** Similar to [Default] but with full height. Used in communal hub. */
     Large,
     /** Similar to [Default] but not as tall (2-row carousel look). */
@@ -2278,6 +2316,8 @@ object Media {
     object Scenes {
         /** The "normal" 3-row carousel look. */
         val Default = SceneKey("default")
+        /** Similar to [Default] but taller, with the cover in view. Used on the lock screen. */
+        val Cover = SceneKey("cover")
         /** Similar to [Default] but with full height. Used in communal hub. */
         val Large = SceneKey("large")
         /** Similar to [Default] but not as tall (2-row carousel look). */
@@ -2305,6 +2345,7 @@ object Media {
     val Transitions = transitions {
         from(Scenes.Default, to = Scenes.Compact) {}
         from(Scenes.Default, to = Scenes.Large) {}
+        from(Scenes.Default, to = Scenes.Cover) { fade(Elements.AppIcon) }
         from(Scenes.Default, to = Scenes.Compressed) {
             fractionRange(start = 0f, end = 0.7f) {
                 fade(Elements.SeekBarSlider)
@@ -2325,6 +2366,7 @@ object Media {
         }
         from(Scenes.Compact, to = Scenes.Compressed) { fade(Elements.SeekBarSlider) }
         from(Scenes.Thumbnail, to = Scenes.Default) { fadeAll() }
+        from(Scenes.Thumbnail, to = Scenes.Cover) { fadeAll() }
         from(Scenes.Thumbnail, to = Scenes.Compact) { fadeAll() }
         from(Scenes.Thumbnail, to = Scenes.Large) { fadeAll() }
         from(Scenes.Thumbnail, to = Scenes.Compressed) { fadeAll() }
@@ -2373,6 +2415,7 @@ object Media {
     const val TAG = "Media"
     val DEBUG = Log.isLoggable(TAG, Log.DEBUG)
     val DEFAULT_HEIGHT = 176.dp
+    val COVER_HEIGHT = 244.dp
     val COMPRESSED_HEIGHT = 128.dp
     val COMPACT_HEIGHT = 80.dp
     val DEFAULT_CORNER_RADIUS = 26.dp
@@ -2381,6 +2424,7 @@ object Media {
 private fun MediaPresentationStyle.toScene(): SceneKey {
     return when (this) {
         MediaPresentationStyle.Default -> Media.Scenes.Default
+        MediaPresentationStyle.Cover -> Media.Scenes.Cover
         MediaPresentationStyle.Large -> Media.Scenes.Large
         MediaPresentationStyle.Compressed -> Media.Scenes.Compressed
         MediaPresentationStyle.Compact -> Media.Scenes.Compact
