@@ -21,9 +21,9 @@ import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import androidx.annotation.LayoutRes
+import androidx.compose.ui.unit.dp
 import com.android.systemui.customization.clocks.ClockContext
 import com.android.systemui.customization.clocks.DigitalTimeFormatter
-import com.android.systemui.customization.clocks.view.DefaultClockFaceLayout
 import com.android.systemui.plugins.keyguard.VRect
 import com.android.systemui.plugins.keyguard.data.model.AlarmData
 import com.android.systemui.plugins.keyguard.data.model.WeatherData
@@ -42,6 +42,7 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ClockViewIds
 import com.android.systemui.plugins.keyguard.ui.clocks.ThemeConfig
 import com.android.systemui.plugins.keyguard.ui.clocks.TimeFormatKind
 import com.android.systemui.shared.clocks.LayoutClock
+import com.android.systemui.shared.clocks.view.DateAlignedClockFaceLayout
 import com.android.systemui.shared.clocks.view.LayoutClockView
 import java.io.PrintWriter
 import java.util.Locale
@@ -124,10 +125,14 @@ class LayoutClockFaceController(
                 if (isLargeClock) ClockViewIds.LOCKSCREEN_CLOCK_VIEW_LARGE
                 else ClockViewIds.LOCKSCREEN_CLOCK_VIEW_SMALL
             layoutParams =
-                FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER)
+                FrameLayout.LayoutParams(
+                    WRAP_CONTENT,
+                    WRAP_CONTENT,
+                    if (isLargeClock) Gravity.CENTER else Gravity.TOP or Gravity.START,
+                )
         }
 
-    override val layout = DefaultClockFaceLayout(view)
+    override val layout = DateAlignedClockFaceLayout(view, DATE_ALIGN_PADDING)
     override val config = ClockFaceConfig()
     override var theme = ThemeConfig(isDarkTheme = true, clockCtx.settings.seedColor)
 
@@ -174,4 +179,8 @@ class LayoutClockFaceController(
 
             override fun onFontAxesChanged(style: ClockAxisStyle) {}
         }
+
+    companion object {
+        private val DATE_ALIGN_PADDING = 9.dp
+    }
 }

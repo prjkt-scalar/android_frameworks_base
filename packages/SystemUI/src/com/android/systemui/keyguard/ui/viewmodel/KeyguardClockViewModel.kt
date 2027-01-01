@@ -40,6 +40,8 @@ import com.android.systemui.res.R as SysuiR
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.shared.clocks.DOT_CLOCK_ID
+import com.android.systemui.shared.clocks.LAYOUT_CLOCKS
 import com.android.systemui.statusbar.notification.icon.ui.viewmodel.NotificationIconContainerAlwaysOnDisplayViewModel
 import com.android.systemui.statusbar.policy.domain.interactor.ZenModeInteractor
 import com.android.systemui.statusbar.ui.SystemBarUtilsProxy
@@ -336,8 +338,14 @@ constructor(
             .stateIn(scope = backgroundScope, started = SharingStarted.Eagerly, initialValue = true)
 
     val shouldDateWeatherBeBelowSmallClock: StateFlow<Boolean> =
-        if (Flags.clockStackUpdate()) shouldDateWeatherBeBelowSmallClockUpdated
-        else shouldDateWeatherBeBelowSmallClockLegacy
+        combine(
+                if (Flags.clockStackUpdate()) shouldDateWeatherBeBelowSmallClockUpdated
+                else shouldDateWeatherBeBelowSmallClockLegacy,
+                currentClock,
+            ) { fallBelow, currentClock ->
+                fallBelow || currentClock?.config?.id in DATE_BELOW_CLOCK_IDS
+            }
+            .stateIn(scope = backgroundScope, started = SharingStarted.Eagerly, initialValue = true)
 
     private fun isFontAndDisplaySizeBreaking(
         currentClock: ClockController?,
@@ -399,6 +407,9 @@ constructor(
                 1.15f to 411,
                 1.3f to 411, // large font size but tiny display size
             )
+
+        // These clocks line up with the date below them
+        private val DATE_BELOW_CLOCK_IDS = LAYOUT_CLOCKS.map { it.id } + DOT_CLOCK_ID
 
         // Font axes width max cutoff
         // A font with a wider font axes than this is at risk of being pushed off screen

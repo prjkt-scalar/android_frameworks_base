@@ -20,11 +20,11 @@ import android.icu.util.TimeZone
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
+import androidx.compose.ui.unit.dp
 import com.android.systemui.customization.R
 import com.android.systemui.customization.clocks.ClockContext
 import com.android.systemui.customization.clocks.DigitalTimeFormatter
 import com.android.systemui.customization.clocks.R as clocksR
-import com.android.systemui.customization.clocks.view.DefaultClockFaceLayout
 import com.android.systemui.plugins.keyguard.VRect
 import com.android.systemui.plugins.keyguard.data.model.AlarmData
 import com.android.systemui.plugins.keyguard.data.model.WeatherData
@@ -43,6 +43,7 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ClockViewIds
 import com.android.systemui.plugins.keyguard.ui.clocks.ThemeConfig
 import com.android.systemui.plugins.keyguard.ui.clocks.TimeFormatKind
 import com.android.systemui.shared.clocks.DOT_CLOCK_ID
+import com.android.systemui.shared.clocks.view.DateAlignedClockFaceLayout
 import com.android.systemui.shared.clocks.view.DotClockView
 import java.io.PrintWriter
 import java.util.Locale
@@ -123,7 +124,11 @@ class DotClockFaceController(
                 if (isLargeClock) ClockViewIds.LOCKSCREEN_CLOCK_VIEW_LARGE
                 else ClockViewIds.LOCKSCREEN_CLOCK_VIEW_SMALL
             layoutParams =
-                FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER)
+                FrameLayout.LayoutParams(
+                    WRAP_CONTENT,
+                    WRAP_CONTENT,
+                    if (isLargeClock) Gravity.CENTER else Gravity.TOP or Gravity.START,
+                )
             pitch =
                 pitchScale *
                     clockCtx.resources.getDimension(
@@ -132,7 +137,7 @@ class DotClockFaceController(
                     )
         }
 
-    override val layout = DefaultClockFaceLayout(view)
+    override val layout = DateAlignedClockFaceLayout(view, DATE_ALIGN_PADDING)
     override val config = ClockFaceConfig()
     override var theme = ThemeConfig(isDarkTheme = true, clockCtx.settings.seedColor)
 
@@ -183,5 +188,6 @@ class DotClockFaceController(
     companion object {
         private const val LARGE_PITCH_SCALE = 0.135f
         private const val SMALL_PITCH_SCALE = 0.085f
+        private val DATE_ALIGN_PADDING = 10.dp
     }
 }
