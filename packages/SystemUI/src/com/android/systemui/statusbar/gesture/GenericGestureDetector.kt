@@ -87,6 +87,11 @@ abstract class GenericGestureDetector(
         callbackValues.forEach { it.invoke(e) }
     }
 
+    /** Takes the current touch away from every other window, which get a cancel. */
+    protected fun pilferPointers() {
+        inputMonitor?.pilferPointers()
+    }
+
     /** Start listening to touch events. */
     @CallSuper
     internal open fun startGestureListening() {

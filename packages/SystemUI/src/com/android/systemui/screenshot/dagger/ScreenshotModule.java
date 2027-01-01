@@ -20,6 +20,7 @@ import android.app.Service;
 import android.content.Context;
 
 import com.android.internal.util.ScreenshotHelper;
+import com.android.systemui.CoreStartable;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.screencapture.record.largescreen.data.repository.ParentUriRepository;
 import com.android.systemui.screencapture.record.largescreen.data.repository.ParentUriRepositoryImpl;
@@ -35,6 +36,7 @@ import com.android.systemui.screenshot.ScreenshotSoundProviderImpl;
 import com.android.systemui.screenshot.TakeScreenshotExecutor;
 import com.android.systemui.screenshot.TakeScreenshotExecutorImpl;
 import com.android.systemui.screenshot.TakeScreenshotService;
+import com.android.systemui.screenshot.ThreeFingerScreenshotStartable;
 import com.android.systemui.screenshot.appclips.AppClipsScreenshotHelperService;
 import com.android.systemui.screenshot.appclips.AppClipsService;
 import com.android.systemui.screenshot.message.MessageModule;
@@ -61,6 +63,12 @@ public abstract class ScreenshotModule {
     @IntoMap
     @ClassKey(TakeScreenshotService.class)
     abstract Service bindTakeScreenshotService(TakeScreenshotService service);
+
+    @Binds
+    @IntoMap
+    @ClassKey(ThreeFingerScreenshotStartable.class)
+    abstract CoreStartable bindThreeFingerScreenshotStartable(
+            ThreeFingerScreenshotStartable startable);
 
     @Binds
     @SysUISingleton

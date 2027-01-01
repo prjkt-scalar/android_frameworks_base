@@ -6986,6 +6986,12 @@ public final class Settings {
         public static final String POWER_LONG_PRESS_SQUEEZE = "power_long_press_squeeze";
 
         /**
+         * Whether swiping down with three fingers takes a screenshot
+         */
+        @Hide
+        public static final String THREE_FINGER_SCREENSHOT = "three_finger_screenshot";
+
+        /**
          * Defines the screen-off animation to display.
          * 0 = Fade (stock ColorFade behaviour, default)
          * 1 = CRT (ElectronBeam)
