@@ -8197,6 +8197,9 @@ public final class Settings {
             return putStringForUser(cr, name, Float.toString(value), userId);
         }
 
+        @Hide
+        public static final String SANDBOX_CONFIG = "sandbox_config";
+
         /**
          * Control whether to enable adaptive sleep mode.
          */
