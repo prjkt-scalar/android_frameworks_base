@@ -413,8 +413,8 @@ public class QuickStepContract {
     }
 
     private static long getBackGestureDisabledMask(boolean forTrackpad) {
-        // Disable when in immersive, or the notifications are interactive
-        long disableFlags = SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING;
+        // Disable when in immersive, back is disabled, or the notifications are interactive
+        long disableFlags = SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING | SYSUI_STATE_BACK_DISABLED;
         if (!forTrackpad) {
             disableFlags |= SYSUI_STATE_NAV_BAR_HIDDEN;
         }
