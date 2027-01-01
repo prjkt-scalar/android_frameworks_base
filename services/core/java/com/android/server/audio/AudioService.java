@@ -350,6 +350,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.stream.Collector;
@@ -15258,6 +15259,45 @@ public class AudioService extends IAudioService.Stub
                                 /* downstream collector */ reducer));
     }
 
+    /**
+     * Apps can only hold the permissions that they request, so skip the much slower permission
+     * check for all others.
+     */
+    private static BiPredicate<Integer, String> getPermissionPredicate(
+            PermissionManagerServiceInternal pmsi) {
+        final BiPredicate<Integer, String> isGranted =
+                (uid, perm) -> ActivityManager.checkComponentPermission(perm, uid,
+                        /* owningUid = */ -1, /* exported */true)
+                    == PackageManager.PERMISSION_GRANTED;
+        // Instrumented apps can get permissions that they don't request
+        if (pmsi.hasCheckPermissionDelegate()) return isGranted;
+
+        final SparseArray<Set<String>> requestedPerms = new SparseArray<>();
+        try (var snapshot =
+                    LocalManagerRegistry.getManager(PackageManagerLocal.class)
+                        .withUnfilteredSnapshot()) {
+            for (PackageState packageState : snapshot.getPackageStates().values()) {
+                final int appId = packageState.getAppId();
+                if (appId < Process.FIRST_APPLICATION_UID) continue;
+                Set<String> perms = requestedPerms.get(appId);
+                if (perms == null) {
+                    perms = new ArraySet<>();
+                    requestedPerms.put(appId, perms);
+                }
+                final var pkg = packageState.getAndroidPackage();
+                for (String perm : AudioServerPermissionProvider.MONITORED_PERMS) {
+                    if (pkg == null || pkg.getRequestedPermissions().contains(perm)) {
+                        perms.add(perm);
+                    }
+                }
+            }
+        }
+        return (uid, perm) -> {
+            final Set<String> perms = requestedPerms.get(UserHandle.getAppId(uid));
+            return (perms == null || perms.contains(perm)) && isGranted.test(uid, perm);
+        };
+    }
+
     private static AudioServerPermissionProvider initializeAudioServerPermissionProvider(
             Context context, AudioPolicyFacade audioPolicy, Executor audioserverExecutor) {
         Map<Integer, Map<String, UidPackageState.PackageState>> packageStates = null;
@@ -15271,9 +15311,7 @@ public class AudioService extends IAudioService.Stub
         var pmi = LocalServices.getService(PackageManagerInternal.class);
 
         var provider = new AudioServerPermissionProvider(packageStates,
-                (Integer uid, String perm) -> ActivityManager.checkComponentPermission(perm, uid,
-                        /* owningUid = */ -1, /* exported */true)
-                    == PackageManager.PERMISSION_GRANTED,
+                () -> getPermissionPredicate(pmsi),
                 () -> umi.getUserIds()
                 );
         audioPolicy.registerOnStartTask(() -> {

@@ -100,7 +100,7 @@ public class AudioServerPermissionProvider {
 
     private final Object mLock = new Object();
     private final Supplier<int[]> mUserIdSupplier;
-    private final BiPredicate<Integer, String> mPermissionPredicate;
+    private final Supplier<BiPredicate<Integer, String>> mPermissionPredicateSupplier;
 
     @GuardedBy("mLock")
     private INativePermissionController mDest;
@@ -121,18 +121,19 @@ public class AudioServerPermissionProvider {
     /**
      * @param packageMap - Map from app-ids to Map of packageNames to PackageState (also containing
      * name)
-     * @param permissionPredicate - Check if a UID holds an android permission (string)
+     * @param permissionPredicateSupplier - Return a check if a UID holds an android permission
+     * (string), called once for each update of the permission state
      * @param userIdSupplier - Return all users (not uids) on the device, which apps can run in
      */
     public AudioServerPermissionProvider(
             Map<Integer, Map<String, PackageState>> packageMap,
-            BiPredicate<Integer, String> permissionPredicate,
+            Supplier<BiPredicate<Integer, String>> permissionPredicateSupplier,
             Supplier<int[]> userIdSupplier) {
         for (int i = 0; i < PermissionEnum.ENUM_SIZE; i++) {
             Objects.requireNonNull(MONITORED_PERMS[i]);
         }
         mUserIdSupplier = userIdSupplier;
-        mPermissionPredicate = permissionPredicate;
+        mPermissionPredicateSupplier = permissionPredicateSupplier;
         // Initialize the package state
         mPackageMap = packageMap;
         IntArray sysUids = new IntArray();
@@ -164,9 +165,10 @@ public class AudioServerPermissionProvider {
             mDest = pc;
             resetNativePackageState();
             try {
+                var predicate = mIsUpdateDeferred ? mPermissionPredicateSupplier.get() : null;
                 for (byte i = 0; i < PermissionEnum.ENUM_SIZE; i++) {
                     if (mIsUpdateDeferred) {
-                        mPermMap[i] = getUidsHoldingPerm(i);
+                        mPermMap[i] = getUidsHoldingPerm(i, predicate);
                     }
                     mDest.populatePermissionState(i, mPermMap[i]);
                 }
@@ -238,8 +240,9 @@ public class AudioServerPermissionProvider {
             }
             Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "audioserver_permission_update");
             try {
+                var predicate = mPermissionPredicateSupplier.get();
                 for (byte i = 0; i < PermissionEnum.ENUM_SIZE; i++) {
-                    var newPerms = getUidsHoldingPerm(i);
+                    var newPerms = getUidsHoldingPerm(i, predicate);
                     if (!Arrays.equals(newPerms, mPermMap[i])) {
                         mPermMap[i] = newPerms;
                         mDest.populatePermissionState(i, newPerms);
@@ -444,7 +447,7 @@ public class AudioServerPermissionProvider {
 
     @GuardedBy("mLock")
     /** Return all uids (not app-ids) which currently hold a given permission. Not app-op aware */
-    private int[] getUidsHoldingPerm(int perm) {
+    private int[] getUidsHoldingPerm(int perm, BiPredicate<Integer, String> predicate) {
         if (perm == PermissionEnum.SCHEDULE_EXACT_ALARM) {
             return mPermMap[perm];
         }
@@ -463,7 +466,7 @@ public class AudioServerPermissionProvider {
             for (int i = 0; i < appIds.size(); i++) {
                 int appId = appIds.get(i);
                 int uid = UserHandle.getUid(userId, appId);
-                if (mPermissionPredicate.test(uid, MONITORED_PERMS[perm])) {
+                if (predicate.test(uid, MONITORED_PERMS[perm])) {
                     acc.add(uid);
                 }
 
@@ -475,7 +478,7 @@ public class AudioServerPermissionProvider {
 
                     if (pccId != Process.INVALID_UID) {
                         int pccUid = UserHandle.getUid(userId, pccId);
-                        if (mPermissionPredicate.test(pccUid, MONITORED_PERMS[perm])) {
+                        if (predicate.test(pccUid, MONITORED_PERMS[perm])) {
                             acc.add(pccUid);
                         }
                     }

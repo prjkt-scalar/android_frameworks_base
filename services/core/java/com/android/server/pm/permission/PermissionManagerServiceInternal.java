@@ -182,6 +182,11 @@ public interface PermissionManagerServiceInternal extends PermissionManagerInter
      */
     void setCheckPermissionDelegate(CheckPermissionDelegate delegate);
 
+    /**
+     * @return whether a delegate can change the results of permission checks.
+     */
+    boolean hasCheckPermissionDelegate();
+
      /**
      * Interface to intercept permission checks and optionally pass through to the original
      * implementation.

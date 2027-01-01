@@ -923,6 +923,13 @@ public class PermissionManagerService extends IPermissionManager.Stub {
             setCheckPermissionDelegateInternal(delegate);
         }
 
+        @Override
+        public boolean hasCheckPermissionDelegate() {
+            synchronized (mLock) {
+                return mCheckPermissionDelegate != null;
+            }
+        }
+
         /* End of delegate methods to PermissionManagerServiceInterface */
     }
 

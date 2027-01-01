@@ -245,7 +245,7 @@ public final class AudioServerPermissionProviderTest {
                                         createPackageState("com.package.four", 34, false))));
 
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+                generatePackageMap(initPackageListData), () -> mMockPermPred, mMockUserIdSupplier);
         mPermissionProvider.onServiceStart(mMockPc);
 
         verify(mMockPc).populatePackagesForUids(
@@ -258,7 +258,7 @@ public final class AudioServerPermissionProviderTest {
         var initPackageListData = List.of(mMockPackageState_10000_one_sdk33_captrue,
                 mMockPackageState_10001_two_sdk33_capfalse);
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+                generatePackageMap(initPackageListData), () -> mMockPermPred, mMockUserIdSupplier);
         mPermissionProvider.onServiceStart(mMockPc);
 
         var newPackageState = createPackageState("com.package.new", 34, true);
@@ -277,7 +277,7 @@ public final class AudioServerPermissionProviderTest {
         var initPackageListData = List.of(mMockPackageState_10000_one_sdk33_captrue,
                 mMockPackageState_10001_two_sdk33_capfalse);
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+                generatePackageMap(initPackageListData), () -> mMockPermPred, mMockUserIdSupplier);
         mPermissionProvider.onServiceStart(mMockPc);
 
         // Includes user-id
@@ -296,7 +296,7 @@ public final class AudioServerPermissionProviderTest {
                 mMockPackageState_10001_two_sdk33_capfalse);
 
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+                generatePackageMap(initPackageListData), () -> mMockPermPred, mMockUserIdSupplier);
         mPermissionProvider.onServiceStart(mMockPc);
 
         var newPackageState = createPackageState("com.package.new", 34, false);
@@ -316,7 +316,7 @@ public final class AudioServerPermissionProviderTest {
                 mMockPackageState_10001_two_sdk33_capfalse,
                 mMockPackageState_10000_two_sdk33_capfalse);
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+                generatePackageMap(initPackageListData), () -> mMockPermPred, mMockUserIdSupplier);
         mPermissionProvider.onServiceStart(mMockPc);
 
         // Includes user-id
@@ -335,7 +335,7 @@ public final class AudioServerPermissionProviderTest {
                 mMockPackageState_10000_two_sdk33_capfalse,
                 mMockPackageState_10001_two_sdk33_capfalse);
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+                generatePackageMap(initPackageListData), () -> mMockPermPred, mMockUserIdSupplier);
         mPermissionProvider.onServiceStart(mMockPc);
 
         // Update the first package with a new SDK version and capture policy
@@ -352,7 +352,7 @@ public final class AudioServerPermissionProviderTest {
         // 10000: one
         var initPackageListData = List.of(mMockPackageState_10000_one_sdk33_captrue);
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+                generatePackageMap(initPackageListData), () -> mMockPermPred, mMockUserIdSupplier);
         mPermissionProvider.onServiceStart(mMockPc);
 
         var samePackage = createPackageState("com.package.one", 33, true);
@@ -370,7 +370,7 @@ public final class AudioServerPermissionProviderTest {
                         mMockPackageState_10001_two_sdk33_capfalse,
                         mMockPackageState_10000_two_sdk33_capfalse);
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+                generatePackageMap(initPackageListData), () -> mMockPermPred, mMockUserIdSupplier);
         mPermissionProvider.onServiceStart(mMockPc);
         mPermissionProvider.onModifyPackageState(1_10000,
                 createPackageState("com.package.one", 33, true), true /* isRemove */);
@@ -429,7 +429,7 @@ public final class AudioServerPermissionProviderTest {
         var initPackageListData = List.of(mMockPackageState_10000_one_sdk33_captrue,
                 mMockPackageState_10001_two_sdk33_capfalse);
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+                generatePackageMap(initPackageListData), () -> mMockPermPred, mMockUserIdSupplier);
 
         mPermissionProvider.onServiceStart(mMockPc);
         verify(mMockPc).populatePermissionState(eq((byte) 0), aryEq(new int[] {10000, 110001}));
@@ -460,7 +460,7 @@ public final class AudioServerPermissionProviderTest {
         when(customPermPred.test(eq(10001), eq(MONITORED_PERMS[PermissionEnum.RECORD_AUDIO])))
                 .thenReturn(true);
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), customPermPred, () -> new int[] {0});
+                generatePackageMap(initPackageListData), () -> customPermPred, () -> new int[] {0});
         int HDS_UID = 99001;
         mPermissionProvider.onServiceStart(mMockPc);
         clearInvocations(mMockPc);
@@ -495,7 +495,7 @@ public final class AudioServerPermissionProviderTest {
         var initPackageListData = List.of(mMockPackageState_10000_one_sdk33_captrue,
                 mMockPackageState_10001_two_sdk33_capfalse);
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+                generatePackageMap(initPackageListData), () -> mMockPermPred, mMockUserIdSupplier);
 
         mPermissionProvider.onServiceStart(mMockPc);
         clearInvocations(mMockPc);
@@ -513,7 +513,7 @@ public final class AudioServerPermissionProviderTest {
         var initPackageListData = List.of(mMockPackageState_10000_one_sdk33_captrue,
                 mMockPackageState_10001_two_sdk33_capfalse);
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+                generatePackageMap(initPackageListData), () -> mMockPermPred, mMockUserIdSupplier);
 
         // throw on the first call to mark the service as dead
         doThrow(new RemoteException())
@@ -549,7 +549,7 @@ public final class AudioServerPermissionProviderTest {
         // 2. Initialize the provider. generatePackageMap() will now map the pccId
         // directly into the UidPackageState.PackageState struct.
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, () -> new int[]{0});
+                generatePackageMap(initPackageListData), () -> mMockPermPred, () -> new int[]{0});
 
         // 3. Trigger the initial sync to the native layer
         mPermissionProvider.onServiceStart(mMockPc);
@@ -563,7 +563,7 @@ public final class AudioServerPermissionProviderTest {
         var initPackageListData = List.of(mMockPackageState_10000_one_sdk33_captrue,
                 mMockPackageState_10001_two_sdk33_capfalse);
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+                generatePackageMap(initPackageListData), () -> mMockPermPred, mMockUserIdSupplier);
         mPermissionProvider.onServiceStart(mMockPc);
         clearInvocations(mMockPc);
 
@@ -596,7 +596,7 @@ public final class AudioServerPermissionProviderTest {
         var initPackageListData = List.of(mMockPackageState_10000_one_sdk33_captrue,
                 mMockPackageState_10001_two_sdk33_capfalse);
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+                generatePackageMap(initPackageListData), () -> mMockPermPred, mMockUserIdSupplier);
         mPermissionProvider.onServiceStart(mMockPc);
         clearInvocations(mMockPc);
 
@@ -627,7 +627,7 @@ public final class AudioServerPermissionProviderTest {
         var initPackageListData = List.of(mMockPackageState_10000_one_sdk33_captrue,
                 mMockPackageState_10001_two_sdk33_capfalse);
         mPermissionProvider = new AudioServerPermissionProvider(
-                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+                generatePackageMap(initPackageListData), () -> mMockPermPred, mMockUserIdSupplier);
         mPermissionProvider.onServiceStart(mMockPc);
         clearInvocations(mMockPc);
 
