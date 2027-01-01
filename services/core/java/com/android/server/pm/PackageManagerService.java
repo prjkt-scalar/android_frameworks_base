@@ -6537,7 +6537,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                     throw new IllegalArgumentException("Unknown target package " + packageName);
                 }
 
-                if (!Objects.equals(callerPackageName,
+                if (!UserHandle.isSameApp(callingUid, Process.SYSTEM_UID)
+                        && !Objects.equals(callerPackageName,
                         packageState.getInstallSource().mInstallerPackageName)) {
                     throw new IllegalArgumentException("Calling package " + callerPackageName
                             + " is not installer for " + packageName);
