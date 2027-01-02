@@ -27,8 +27,6 @@ import com.android.compose.animation.scene.SceneTransitionLayoutState
 import com.android.compose.snapshot.ObserveReads
 import com.android.systemui.Flags.lockscreenBlurThrottling
 import com.android.systemui.scene.ui.viewmodel.SceneTransitionBlurViewModel
-import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurEnabled
-import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurForNotificationsEnabled
 import com.android.systemui.window.shared.model.BlurEffect
 
 /** Controls the background blur effect for the shade/lockscreen window */
@@ -64,12 +62,12 @@ fun WindowBackgroundBlur(
         )
     }
 
-    if (
-        (isLockscreenBlurEnabled() || isLockscreenBlurForNotificationsEnabled()) &&
-            lockscreenBlurThrottling()
-    ) {
+    if (lockscreenBlurThrottling()) {
         val shouldThrottleBlur by remember {
-            derivedStateOf { viewModel.shouldThrottleBlur(layoutState.transitionState) }
+            derivedStateOf {
+                brightnessMirrorBlurProgress == 1f &&
+                    viewModel.shouldThrottleBlur(layoutState.transitionState)
+            }
         }
         ObserveReads { viewModel.requestBlurThrottling(shouldThrottleBlur) }
     }

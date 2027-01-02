@@ -228,8 +228,10 @@ constructor(
     }
 
     fun shouldThrottleBlur(transitionState: TransitionState): Boolean {
-        return (transitionState is Idle ||
-            transitionState.isTransitioning(Scenes.Lockscreen, Scenes.Gone)) &&
+        if (transitionState is Idle) {
+            return Overlays.Bouncer !in transitionState.currentOverlays
+        }
+        return transitionState.isTransitioning(Scenes.Lockscreen, Scenes.Gone) &&
             transitionState.currentScene == Scenes.Lockscreen &&
             transitionState.currentOverlays.isEmpty()
     }
