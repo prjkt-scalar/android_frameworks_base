@@ -47,6 +47,7 @@ import com.android.systemui.qs.panels.ui.compose.TileGrid
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.scalar.ui.compose.LocalScalarCapsules
 import com.android.systemui.qs.scalar.ui.compose.LocalScalarStyle
+import com.android.systemui.qs.scalar.ui.compose.ScalarDeviceCards
 import com.android.systemui.qs.scalar.ui.compose.ScalarMediaCard
 import com.android.systemui.qs.scalar.ui.compose.ScalarStyle
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements
@@ -130,6 +131,9 @@ fun ContentScope.ScalarPanel(
                             .element(Elements.QuickSettingsTiles)
                             .then(tilesModifier),
                 )
+                Element(Elements.ScalarDevices, Modifier.fillMaxWidth()) {
+                    ScalarDeviceCards(viewModel.scalarDevicesViewModel)
+                }
             }
         }
     }

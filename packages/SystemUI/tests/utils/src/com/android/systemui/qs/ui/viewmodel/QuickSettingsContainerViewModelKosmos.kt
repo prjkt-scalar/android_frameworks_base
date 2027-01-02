@@ -32,6 +32,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.qsShadeComponentsViewModelFac
 import com.android.systemui.qs.panels.ui.viewmodel.tileGridViewModelFactory
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.toolbarViewModelFactory
 import com.android.systemui.qs.scalar.domain.interactor.scalarShadeInteractor
+import com.android.systemui.qs.scalar.ui.viewmodel.scalarDevicesViewModelFactory
 import com.android.systemui.shade.ui.viewmodel.shadeHeaderViewModelFactory
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.audioStreamSliderViewModelFactory
 
@@ -54,6 +55,7 @@ val Kosmos.quickSettingsContainerViewModelFactory by
                     shadeDisplayTypeRepository = shadeDisplayTypeRepository,
                     scalarShadeInteractor = scalarShadeInteractor,
                     iconTilesViewModel = iconTilesViewModel,
+                    scalarDevicesViewModelFactory = scalarDevicesViewModelFactory,
                     toolbarViewModelFactory = toolbarViewModelFactory,
                     volumeSliderViewModelFactory = audioStreamSliderViewModelFactory,
                     shadeComponentsViewModelFactory = qsShadeComponentsViewModelFactory,

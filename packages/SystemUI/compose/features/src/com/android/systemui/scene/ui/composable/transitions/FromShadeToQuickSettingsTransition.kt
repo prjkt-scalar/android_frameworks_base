@@ -40,6 +40,7 @@ fun TransitionBuilder.shadeToQuickSettingsTransition(
             fade(Elements.BrightnessSlider)
             fade(Elements.ScalarMedia)
             fade(Elements.ScalarSliders)
+            fade(Elements.ScalarDevices)
             fade(QsTileElementNoRevealMatcher)
         } else {
             fade(Elements.QuickSettingsContent)

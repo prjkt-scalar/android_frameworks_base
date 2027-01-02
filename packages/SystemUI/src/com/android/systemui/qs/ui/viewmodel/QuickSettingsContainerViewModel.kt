@@ -41,6 +41,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.TileGridViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
 import com.android.systemui.qs.scalar.domain.interactor.ScalarShadeInteractor
+import com.android.systemui.qs.scalar.ui.viewmodel.ScalarDevicesViewModel
 import com.android.systemui.qs.scalar.ui.viewmodel.selectCapsules
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
@@ -67,6 +68,7 @@ constructor(
     @ShadeDisplayAware shadeDisplayTypeRepository: DisplayTypeRepository,
     scalarShadeInteractor: ScalarShadeInteractor,
     iconTilesViewModel: IconTilesViewModel,
+    scalarDevicesViewModelFactory: ScalarDevicesViewModel.Factory,
     val toolbarViewModelFactory: ToolbarViewModel.Factory,
     val volumeSliderViewModelFactory: AudioStreamSliderViewModel.Factory,
     val shadeComponentsViewModelFactory: QsShadeComponentsViewModel.Factory,
@@ -111,6 +113,8 @@ constructor(
 
     val tileGridViewModel = tileGridViewModelFactory.create()
 
+    val scalarDevicesViewModel = scalarDevicesViewModelFactory.create()
+
     private val largeTiles by iconTilesViewModel.largeTiles.hydratedStateOf()
 
     val capsuleTiles: List<TileViewModel> by derivedStateOf {
@@ -139,6 +143,7 @@ constructor(
             launch { brightnessSliderViewModel.activate() }
             launch { shadeHeaderViewModel.activate() }
             launch { tileGridViewModel.activate() }
+            launch { scalarDevicesViewModel.activate() }
             launch { qsMediaInRowViewModel.activate() }
         }
     }

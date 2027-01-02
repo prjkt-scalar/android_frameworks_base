@@ -11837,6 +11837,13 @@ public final class Settings {
         @Hide
         public static final String QS_MEDIA_PANEL = "qs_media_panel";
 
+        /**
+         * Which device cards quick settings shows
+         * 0 = none, 1 = connected devices, 2 = connected devices or a row to pair one
+         */
+        @Hide
+        public static final String QS_DEVICE_CARDS = "qs_device_cards";
+
        /**
          * 1 if it is allowed to remove the primary GAIA account. 0 by default.
          */

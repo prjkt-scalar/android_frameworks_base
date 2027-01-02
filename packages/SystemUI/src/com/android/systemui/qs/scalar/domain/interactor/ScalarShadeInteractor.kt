@@ -32,7 +32,7 @@ class ScalarShadeInteractor
 @Inject
 constructor(
     @Application scope: CoroutineScope,
-    secureSettingsRepository: SecureSettingsRepository,
+    private val secureSettingsRepository: SecureSettingsRepository,
 ) {
     val isScalarStyle: StateFlow<Boolean> =
         secureSettingsRepository
@@ -54,9 +54,22 @@ constructor(
             .map { it != MEDIA_PANEL_QUICK_SETTINGS }
             .stateIn(scope, SharingStarted.Eagerly, true)
 
-    private companion object {
-        const val MEDIA_PANEL_BOTH = 0
-        const val MEDIA_PANEL_QUICK_SETTINGS = 1
-        const val MEDIA_PANEL_NOTIFICATIONS = 2
+    val deviceCards: StateFlow<Int> =
+        secureSettingsRepository
+            .intSetting(Settings.Secure.QS_DEVICE_CARDS, DEVICE_CARDS_CONNECTED_OR_PAIR)
+            .stateIn(scope, SharingStarted.Eagerly, DEVICE_CARDS_CONNECTED_OR_PAIR)
+
+    suspend fun hidePairRow() {
+        secureSettingsRepository.setInt(Settings.Secure.QS_DEVICE_CARDS, DEVICE_CARDS_CONNECTED)
+    }
+
+    companion object {
+        const val DEVICE_CARDS_NONE = 0
+        const val DEVICE_CARDS_CONNECTED = 1
+        const val DEVICE_CARDS_CONNECTED_OR_PAIR = 2
+
+        private const val MEDIA_PANEL_BOTH = 0
+        private const val MEDIA_PANEL_QUICK_SETTINGS = 1
+        private const val MEDIA_PANEL_NOTIFICATIONS = 2
     }
 }

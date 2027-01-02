@@ -1170,6 +1170,10 @@
     <string name="quick_settings_bluetooth_tile_subtitle">Tap to connect or disconnect a device </string>
     <!-- QuickSettings: Bluetooth dialog pair new devices [CHAR LIMIT=NONE]-->
     <string name="pair_new_bluetooth_devices">Pair new device</string>
+    <!-- Shown in quick settings when no device is connected [CHAR LIMIT=32] -->
+    <string name="scalar_no_device_connected">No device connected</string>
+    <!-- Name of a headset that is plugged in with a cable [CHAR LIMIT=24] -->
+    <string name="scalar_wired_headset">Wired headset</string>
     <!-- QuickSettings: Bluetooth dialog see all devices [CHAR LIMIT=NONE]-->
     <string name="see_all_bluetooth_devices">See all</string>
     <!-- QuickSettings: Bluetooth dialog turn on Bluetooth [CHAR LIMIT=NONE]-->

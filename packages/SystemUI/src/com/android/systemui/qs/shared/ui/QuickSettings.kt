@@ -36,6 +36,7 @@ object QuickSettings {
         val BrightnessSlider = ElementKey("BrightnessSlider")
         val ScalarMedia = ElementKey("ScalarMedia")
         val ScalarSliders = ElementKey("ScalarSliders")
+        val ScalarDevices = ElementKey("ScalarDevices")
 
         fun TileSpec.toElementKey(enableRevealEffect: Boolean) =
             ElementKey(
